@@ -1,4 +1,4 @@
-// Twin of NIRULOCK src/audio.rs at the tag in tests/nirulock-tag. Copied verbatim: change
+// Twin of NIRULOCK src/audio.rs at the commit in tests/nirulock-commit. Copied verbatim: change
 // both repositories together; tests/twin-drift.sh fails CI on drift.
 //! Is music playing? A PulseAudio client, which PipeWire also serves through
 //! `pipewire-pulse`, that decides when the CAVA spectrum is worth starting.

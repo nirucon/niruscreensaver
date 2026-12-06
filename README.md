@@ -127,7 +127,9 @@ where NIRUX installs its own eleven SID-style chiptunes (Ogg Vorbis), shown as
 `folder = "~/Music/SID"` there. The folder may hold `.sid` tunes (played by
 `sidplayfp`, with the title, composer and year under the line) and `.ogg`,
 `.oga`, `.opus`, `.flac` or `.wav` files (played by `pw-play`, `ffplay` or
-`mpv`), mixed. The tunes play in natural order, and only if nothing else
+`mpv`), mixed. An audio file whose tags name another artist than NIRUX shows
+its title and artist. The tunes play in natural order (shuffled when
+`[pause_music]` says `shuffle = true`), and only if nothing else
 played during the first 2 seconds. Choosing `dark-sid`, `ascii-sid` or `c64-sid` is the choice to play, so it also plays when
 `niruidle` starts the saver; NIRULOCK's `enabled` and `on` do not apply. The
 music stops when the display goes off, when a key or click ends the saver,
@@ -296,7 +298,8 @@ sh tests/twin-drift.sh                                      # needs network
 
 `tests/twin-drift.sh` checks that the code (including the music player used by
 `dark-sid`) and quote files shared with
-NIRULOCK match the tag in `tests/nirulock-tag`.
+NIRULOCK match the NIRULOCK commit in `tests/nirulock-commit` (a commit SHA,
+never a release tag: old tags are pruned).
 `NIRU_CAVA_TRACE=/path/to/file` appends one line per spectrum frame (the
 milliseconds since start, `L`ive, `S`ilent or display `O`ff, the sequence
 number of the CAVA frame shown, how many milliseconds ago it arrived, and the

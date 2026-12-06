@@ -1,4 +1,4 @@
-// Twin of NIRULOCK src/cava.rs at the tag in tests/nirulock-tag. Copied verbatim: change
+// Twin of NIRULOCK src/cava.rs at the commit in tests/nirulock-commit. Copied verbatim: change
 // both repositories together; tests/twin-drift.sh fails CI on drift.
 //! Optional CAVA spectrum for the idle and lock screens.
 //!

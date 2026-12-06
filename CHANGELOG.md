@@ -3,6 +3,23 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.19.1 (2026-12-06)
+
+### Changed
+
+- The NIRULOCK twins follow NIRULOCK 0.35.0, pinned by commit
+  (`tests/nirulock-commit`, 6588a1718c97) instead of a release tag: the
+  pinned tag v0.29.0 had been pruned, so `tests/twin-drift.sh` failed.
+  `tests/twin-drift.sh` now refuses anything but a full commit SHA.
+- `dark-sid`, `ascii-sid` and `c64-sid` name an audio file by its `TITLE`
+  and `ARTIST` tags when the artist is not NIRUX ("Gymnopedie No. 1  ·  Erik
+  Satie" instead of the file name), as NIRULOCK does.
+- The music folder scan reads directory entries only and stops after
+  1.5 seconds or 150 000 tunes, so a whole HVSC tree starts quickly.
+- `shuffle = true` in NIRULOCK's `[pause_music]` shuffles the screensaver's
+  tunes too. Without it they keep their natural order (NIRULOCK itself now
+  shuffles by default).
+
 ## 0.19.0 (2026-11-26)
 
 ### Added
