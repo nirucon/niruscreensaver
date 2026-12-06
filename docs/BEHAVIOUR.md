@@ -133,8 +133,8 @@ real hardware), 55 wakeups a second and 5.5 MB resident.
 
 The CAVA, audio detector, panel and quotes code is shared verbatim with
 NIRULOCK (`src/cava.rs`, `src/audio.rs`, `src/visual.rs`, `src/quotes.rs`,
-`src/palette.rs` and the collections in `quotes/`, checked against the tag in
-`tests/nirulock-tag` by `tests/twin-drift.sh`).
+`src/palette.rs` and the collections in `quotes/`, checked against the commit in
+`tests/nirulock-commit` by `tests/twin-drift.sh`).
 
 A missing runic font omits the ornament and never draws empty glyph boxes.
 

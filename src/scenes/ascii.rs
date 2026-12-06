@@ -271,7 +271,9 @@ impl Ascii {
         let info = text.at_size((cfg.font_size * 0.8).max(8.0));
         let note = info.has_glyph('♪');
         let settings = super::lock_music_settings();
-        let music = sid.then(|| music::Music::start(&settings)).flatten();
+        let music = sid
+            .then(|| music::Music::start(&settings, None, None))
+            .flatten();
         let listen = music
             .is_some()
             .then(|| audio::Audio::start("niruscreensaver", None));

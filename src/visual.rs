@@ -1,4 +1,4 @@
-// Twin of NIRULOCK src/visual.rs at the tag in tests/nirulock-tag. Copied verbatim: change
+// Twin of NIRULOCK src/visual.rs at the commit in tests/nirulock-commit. Copied verbatim: change
 // both repositories together; tests/twin-drift.sh fails CI on drift.
 //! What the CAVA panel of the `cava` layout shows: the spectrum while music
 //! plays, a quote otherwise.
@@ -531,6 +531,26 @@ impl Visual {
             self.own_stopped = Some(Instant::now());
             self.tick(Instant::now());
         }
+    }
+
+    /// The next quote from the collections, for a layout that shows quotes
+    /// its own way (NIRULOCK's `demo` scroller); `None` without quotes.
+    #[allow(dead_code)]
+    pub fn next_quote(&mut self) -> Option<Quote> {
+        self.pick();
+        self.quote.clone()
+    }
+
+    /// The live spectrum's bar heights (0..1) while the panel would show it
+    /// (music plays and the display is on), for a layout that only follows
+    /// the beat. Reading it consumes the frame like a paint does.
+    #[allow(dead_code)]
+    pub fn spectrum(&mut self) -> Option<&[f32]> {
+        if !self.display_on || self.panel.shown() != Content::Cava {
+            return None;
+        }
+        self.painted = Instant::now();
+        self.cava.as_mut().map(|cava| cava.values())
     }
 
     /// True once after a change that needs a single repaint.

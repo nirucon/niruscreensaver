@@ -282,12 +282,24 @@ struct Dark {
 /// is the choice to play.
 fn lock_music_settings() -> music::Settings {
     let path = crate::config::config_file().with_file_name("lock.toml");
-    std::fs::read_to_string(path)
+    let table = std::fs::read_to_string(path)
         .ok()
         .and_then(|text| text.parse::<toml::Value>().ok())
-        .and_then(|value| value.get("pause_music").cloned())
-        .and_then(|table| music::Settings::from_value(&table).ok())
-        .unwrap_or_default()
+        .and_then(|value| value.get("pause_music").cloned());
+    music_settings(table.as_ref())
+}
+
+/// The `[pause_music]` table as the screensaver uses it. The tunes play in
+/// natural order unless the table says `shuffle` (NIRULOCK itself shuffles
+/// by default; the screensaver keeps the order it always had).
+fn music_settings(table: Option<&toml::Value>) -> music::Settings {
+    let parsed = table.and_then(|t| music::Settings::from_value(t).ok());
+    let shuffle_set = parsed.is_some() && table.is_some_and(|t| t.get("shuffle").is_some());
+    let mut settings = parsed.unwrap_or_default();
+    if !shuffle_set {
+        settings.shuffle = false;
+    }
+    settings
 }
 
 /// The tune line without NIRULOCK's "Esc stops the music" (any key ends
@@ -309,7 +321,9 @@ impl Dark {
         let info = text.at_size((cfg.font_size * 0.8).max(8.0));
         let note = info.has_glyph('♪');
         let settings = lock_music_settings();
-        let music = sid.then(|| music::Music::start(&settings)).flatten();
+        let music = sid
+            .then(|| music::Music::start(&settings, None, None))
+            .flatten();
         let listen = music
             .is_some()
             .then(|| audio::Audio::start("niruscreensaver", None));
@@ -1316,6 +1330,20 @@ mod tests {
         assert_eq!(drift_offset(area, area, 1, 0.5), (0, 0));
         assert_eq!(scaled(1920, 1200, 0.0), (1920, 1200));
         assert_eq!(scaled(1920, 1200, DRIFT), (2035, 1272));
+    }
+
+    #[test]
+    fn the_music_keeps_natural_order_unless_lock_toml_shuffles() {
+        let table = |text: &str| text.parse::<toml::Value>().unwrap();
+        assert!(!music_settings(None).shuffle);
+        let folder = table("folder = \"~/Music/SID\"");
+        let s = music_settings(Some(&folder));
+        assert!(!s.shuffle);
+        assert_eq!(s.folder, "~/Music/SID");
+        assert!(music_settings(Some(&table("shuffle = true"))).shuffle);
+        assert!(!music_settings(Some(&table("shuffle = false"))).shuffle);
+        // A table NIRULOCK would reject falls back to the defaults, in order.
+        assert!(!music_settings(Some(&table("shuffle = \"yes\""))).shuffle);
     }
 
     fn music_line(file: &str) -> String {

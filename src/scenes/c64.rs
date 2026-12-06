@@ -295,7 +295,9 @@ impl C64 {
         let swap =
             (setup.image_byte_order == ImageOrder::LSB_FIRST) != cfg!(target_endian = "little");
         let settings = super::lock_music_settings();
-        let music = sid.then(|| music::Music::start(&settings)).flatten();
+        let music = sid
+            .then(|| music::Music::start(&settings, None, None))
+            .flatten();
         let listen = music
             .is_some()
             .then(|| audio::Audio::start("niruscreensaver", None));

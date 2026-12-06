@@ -1,4 +1,4 @@
-// Twin of NIRULOCK src/palette.rs at the tag in tests/nirulock-tag. Copied verbatim: change
+// Twin of NIRULOCK src/palette.rs at the commit in tests/nirulock-commit. Copied verbatim: change
 // both repositories together; tests/twin-drift.sh fails CI on drift.
 //! Default Niru Noir palette, shared field for field with NIRUWM and NIRUBAR.
 
