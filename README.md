@@ -47,7 +47,7 @@ NIRULOCK's job.
   (`nirudemo`, installed by NIRUX) for `demo`; PipeWire (`pipewire-pulse`)
   or PulseAudio for music detection, `playerctl` for the track line, a runic
   font for the `runic` layout.
-- Building from source: Rust 1.75 or newer, a C linker, fontconfig and a
+- Building from source: Rust 1.85 or newer, a C linker, fontconfig and a
   monospace font.
 
 ## Installation
@@ -128,8 +128,9 @@ where NIRUX installs its own eleven SID-style chiptunes (Ogg Vorbis), shown as
 `sidplayfp`, with the title, composer and year under the line) and `.ogg`,
 `.oga`, `.opus`, `.flac` or `.wav` files (played by `pw-play`, `ffplay` or
 `mpv`), mixed. An audio file whose tags name another artist than NIRUX shows
-its title and artist. The tunes play in natural order (shuffled when
-`[pause_music]` says `shuffle = true`), and only if nothing else
+its title and artist. The tunes play shuffled, like NIRULOCK's (every tune
+once before any repeats); `shuffle = false` under `[pause_music]` in
+`lock.toml` plays them in natural order, here and in NIRULOCK. They play only if nothing else
 played during the first 2 seconds. Choosing `dark-sid`, `ascii-sid` or `c64-sid` is the choice to play, so it also plays when
 `niruidle` starts the saver; NIRULOCK's `enabled` and `on` do not apply. The
 music stops when the display goes off, when a key or click ends the saver,
@@ -293,13 +294,13 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 sh tests/resource-check.sh target/release/niruscreensaver   # Xvfb, xdotool, xev
 sh tests/installer.sh
-sh tests/twin-drift.sh                                      # needs network
 ```
 
-`tests/twin-drift.sh` checks that the code (including the music player used by
-`dark-sid`) and quote files shared with
-NIRULOCK match the NIRULOCK commit in `tests/nirulock-commit` (a commit SHA,
-never a release tag: old tags are pruned).
+The code shared with NIRULOCK (CAVA, the audio detector, the quote panel and
+collections, the palette, the text renderer, the pause-music player used by
+`dark-sid` and the 8x8 pixel font) comes from NIRUKIT (`nirukit::retro`,
+feature `retro`, and `nirukit::pixfont`), pinned by tag in `Cargo.toml`;
+a fix there reaches both programs.
 `NIRU_CAVA_TRACE=/path/to/file` appends one line per spectrum frame (the
 milliseconds since start, `L`ive, `S`ilent or display `O`ff, the sequence
 number of the CAVA frame shown, how many milliseconds ago it arrived, and the

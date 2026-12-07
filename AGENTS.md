@@ -25,7 +25,9 @@ decisions, document them, and continue without routine questions.
 - Full coverage on root resize and output hotplug stays.
 - `niruidle` (in nirucon/niruwm) owns the idle ladder (`idle_minutes`,
   `lock_after_minutes`, `dpms_off_minutes`). Do not change niruidle in this assignment.
-- Keep `rust-version = 1.75`. Locked builds must work on 1.75 and 1.85.
+- Keep `rust-version = 1.85` (since 0.20.0, which builds on NIRUKIT). Locked builds must
+  work on Debian 13's 1.85. The code shared with NIRULOCK lives in NIRUKIT
+  (`nirukit::retro`, `nirukit::pixfont`); change it there, not here.
 
 ## 2. Findings (verified 2026-11-04 in a separate Xvfb on niruxwork)
 
@@ -71,6 +73,8 @@ has moved more than 24 px since the saver appeared. Document it.
 but keep it out of the 30 fps CAVA path and verify that it is.
 
 ### S6: Duplicated code with NIRULOCK
+(Superseded in 0.20.0: the shared code moved into NIRUKIT's `retro` feature, and the
+twin check with it.)
 `core.rs`, `cava.rs`, `palette.rs` and `config.rs` are copies that have already drifted
 (S2). Do not build a shared crate in this assignment. Instead:
 - add a header comment to each copied file naming its NIRULOCK twin, and

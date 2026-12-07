@@ -11,7 +11,7 @@
 //!   slowly across every monitor and bouncing off its edges, so no pixel
 //!   stays lit. With `reduced_motion` it moves once a minute instead.
 //! - `dark-sid`: the same, with music through NIRULOCK's pause-music player
-//!   (`crate::music`, a verbatim twin): only when nothing else plays, from
+//!   (`nirukit::retro::music`, shared through NIRUKIT): only when nothing else plays, from
 //!   the folder in NIRULOCK's `[pause_music]` (default NIRUX's own chiptunes
 //!   in `~/.local/share/nirux/music`; `.sid` tunes and audio files), with the
 //!   tune under the line. It stops when the display goes off and
@@ -289,17 +289,14 @@ fn lock_music_settings() -> music::Settings {
     music_settings(table.as_ref())
 }
 
-/// The `[pause_music]` table as the screensaver uses it. The tunes play in
-/// natural order unless the table says `shuffle` (NIRULOCK itself shuffles
-/// by default; the screensaver keeps the order it always had).
+/// The `[pause_music]` table as the screensaver uses it, read as NIRULOCK
+/// reads it: the tunes play shuffled by default, like NIRULOCK's, and in
+/// natural order when the table says `shuffle = false`. A table NIRULOCK
+/// would reject falls back to the defaults.
 fn music_settings(table: Option<&toml::Value>) -> music::Settings {
-    let parsed = table.and_then(|t| music::Settings::from_value(t).ok());
-    let shuffle_set = parsed.is_some() && table.is_some_and(|t| t.get("shuffle").is_some());
-    let mut settings = parsed.unwrap_or_default();
-    if !shuffle_set {
-        settings.shuffle = false;
-    }
-    settings
+    table
+        .and_then(|t| music::Settings::from_value(t).ok())
+        .unwrap_or_default()
 }
 
 /// The tune line without NIRULOCK's "Esc stops the music" (any key ends
@@ -1333,21 +1330,24 @@ mod tests {
     }
 
     #[test]
-    fn the_music_keeps_natural_order_unless_lock_toml_shuffles() {
+    fn the_music_shuffles_unless_lock_toml_says_shuffle_false() {
         let table = |text: &str| text.parse::<toml::Value>().unwrap();
-        assert!(!music_settings(None).shuffle);
+        assert!(music_settings(None).shuffle);
         let folder = table("folder = \"~/Music/SID\"");
         let s = music_settings(Some(&folder));
-        assert!(!s.shuffle);
+        assert!(s.shuffle);
         assert_eq!(s.folder, "~/Music/SID");
         assert!(music_settings(Some(&table("shuffle = true"))).shuffle);
         assert!(!music_settings(Some(&table("shuffle = false"))).shuffle);
-        // A table NIRULOCK would reject falls back to the defaults, in order.
-        assert!(!music_settings(Some(&table("shuffle = \"yes\""))).shuffle);
+        let off = music_settings(Some(&table("folder = \"~/Music/SID\"\nshuffle = false")));
+        assert!(!off.shuffle);
+        assert_eq!(off.folder, "~/Music/SID");
+        // A table NIRULOCK would reject falls back to the defaults, shuffled.
+        assert!(music_settings(Some(&table("shuffle = \"yes\""))).shuffle);
     }
 
     fn music_line(file: &str) -> String {
-        crate::sid::audio_info_line(std::path::Path::new(file))
+        nirukit::retro::sid::audio_info_line(std::path::Path::new(file))
     }
 
     #[test]

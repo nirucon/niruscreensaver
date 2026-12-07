@@ -11,7 +11,8 @@
 #   "dark-sid"  as dark, with the NIRUX music while nothing else plays: the
 #               folder from NIRULOCK's [pause_music] (lock.toml), default
 #               ~/.local/share/nirux/music (NIRUX's own chiptunes); .sid
-#               tunes and .ogg/.opus/.flac/.wav files
+#               tunes and .ogg/.opus/.flac/.wav files, shuffled like the
+#               lock's (shuffle = false there plays them in natural order)
 #   "ascii"     "NIRUX ascii": a large NIRUX banner in ASCII with "A MINIMAL
 #               X11 DESKTOP" under it, centred on every screen in the
 #               theme's accent colour, typed out behind a blinking cursor,

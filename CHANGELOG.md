@@ -3,6 +3,34 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.20.0 (unreleased)
+
+### Changed
+
+- **The music shuffles by default** (owner decision 2026-12-07), like
+  NIRULOCK's: `dark-sid`, `ascii-sid` and `c64-sid` play a random first
+  tune and then every tune once per round. `shuffle = false` under
+  `[pause_music]` in NIRULOCK's `lock.toml` (the table the saver already
+  reads its music folder from) plays them in natural order, here and in
+  the lock.
+- **Built on NIRUKIT's `retro` feature.** The CAVA spectrum, the quote
+  panel and collections, the audio detector, the pause-music player, the
+  palette, the text renderer and the 8x8 pixel font, which were verbatim
+  copies of NIRULOCK's, now come from NIRUKIT, shared with NIRULOCK. The
+  twin check (`tests/twin-drift.sh`, `tests/nirulock-commit`) and the copied
+  quote collections are gone: one tag in `Cargo.toml` pins the shared
+  code. Nothing changes on screen: 27 golden images (the clock in its
+  minimal, terminal, corner and cava layouts with quotes and a spectrum,
+  dark, dark-sid, c64 and photos, in three palettes) match the 0.19.1 build,
+  26 pixel for pixel and the spectrum shot within the jitter two 0.19.1 runs
+  also show (0.02 % of the pixels). First frame 57.4 -> 57.3 ms (median of
+  35 starts each), CAVA frame pacing the same (mean interval 34.2 to 36.9 ms
+  either way, standard deviation 0.9 to 1.8 ms before and 0.7 to 1.2 ms
+  after), binary 2 136 624 -> 2 184 080 bytes
+  (+2.2 %, inlining across the crate boundary).
+- Building from source needs Rust 1.85 (NIRUKIT's minimum; Debian 13 ships
+  it), up from 1.75.
+
 ## 0.19.1 (2026-12-06)
 
 ### Changed

@@ -1,8 +1,8 @@
 [package]
 name = "niruscreensaver"
-version = "0.19.1"
+version = "0.20.0"
 edition = "2021"
-rust-version = "1.75"
+rust-version = "1.85"
 license = "MIT"
 description = "Niru Noir idle screen for X11"
 repository = "https://github.com/nirucon/niruscreensaver"
@@ -18,6 +18,7 @@ indexmap = "=2.7.1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 ab_glyph = "0.2"
 libc = "0.2"
+nirukit = { git = "https://github.com/nirucon/nirukit", tag = "v0.4.0", features = ["retro"] }
 
 [profile.release]
 lto = true

@@ -14,31 +14,18 @@
 //! niruscreensaver --set K V     change a setting in screensaver.toml
 //! ```
 
-// The verbatim twins also carry NIRULOCK's pause-music helpers (the stream
-// exclusions and the audio accessor), which the saver does not use.
-#[allow(dead_code)]
-mod audio;
-mod cava;
 mod config;
 mod core;
 mod editor;
 mod images;
 mod media;
-// Verbatim NIRULOCK twins for `dark-sid` and `ascii-sid`: the pause-music
-// player (NIRUX's music, audio files and SID tunes), the SID header, song
-// lengths and info lines, and the lock reasons its settings parse.
-#[allow(dead_code)]
-mod music;
-mod palette;
-mod pixfont;
-mod quotes;
-#[allow(dead_code)]
-mod reason;
 mod scenes;
-#[allow(dead_code)]
-mod sid;
-#[allow(dead_code)]
-mod visual;
+// The CAVA spectrum, the quote panel and collections, the palette, the
+// pause-music player for `dark-sid` and `ascii-sid` (NIRUX's music, audio
+// files, SID tunes) and the 8x8 pixel font are shared with NIRULOCK through
+// NIRUKIT (feature `retro`).
+use nirukit::pixfont;
+use nirukit::retro::{audio, cava, music, palette, quotes, visual};
 
 /// One error type for the whole program, so `?` works with X11, IO and
 /// configuration errors alike.
@@ -54,6 +41,12 @@ impl std::fmt::Display for Error {
 impl From<String> for Error {
     fn from(s: String) -> Self {
         Error(s)
+    }
+}
+
+impl From<nirukit::retro::Error> for Error {
+    fn from(e: nirukit::retro::Error) -> Self {
+        Error(e.0)
     }
 }
 
