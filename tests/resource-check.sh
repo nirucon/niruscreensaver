@@ -33,7 +33,7 @@ printf '%s' "$TEST_FONT"
 HELPER
 chmod +x "$TEST/bin/fc-match"
 export PATH=$TEST/bin:$PATH
-Xvfb :95 -screen 0 1024x768x24 -nolisten tcp > "$TEST/xvfb.log" 2>&1 & XVFB=$!
+Xvfb :95 -screen 0 1024x768x24 -nolisten tcp -noreset > "$TEST/xvfb.log" 2>&1 & XVFB=$!
 sleep 1
 "$BIN" > "$TEST/saver.log" 2>&1 & SAVER=$!
 sleep 1
