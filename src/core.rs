@@ -224,6 +224,29 @@ fn target_area(c: &RustConnection, screen: &Screen, coverage: Coverage) -> Area 
     .unwrap_or(root)
 }
 
+/// Frugal mode: NIRUWM's session daemon sets the root property
+/// `_NIRUX_FRUGAL` to "1" on battery. The atom is only looked up, never
+/// created; without a display or the property this is false.
+pub fn frugal_on() -> bool {
+    let Ok((c, screen)) = x11rb::connect(None) else {
+        return false;
+    };
+    let root = c.setup().roots[screen].root;
+    let Some(atom) = c
+        .intern_atom(true, b"_NIRUX_FRUGAL")
+        .ok()
+        .and_then(|r| r.reply().ok())
+        .map(|r| r.atom)
+        .filter(|a| *a != 0)
+    else {
+        return false;
+    };
+    c.get_property(false, root, atom, AtomEnum::ANY, 0, 1)
+        .ok()
+        .and_then(|r| r.reply().ok())
+        .is_some_and(|r| r.value == b"1")
+}
+
 /// A full-screen override-redirect window and the resources to draw on it.
 pub struct Surface {
     pub c: RustConnection,

@@ -1040,6 +1040,13 @@ fn main() {
                 } else {
                     core::Coverage::All
                 };
+                // Frugal mode (on battery): the dark scene, kept still (the
+                // line moves once a minute), without music. A preview shows
+                // what was asked for.
+                if arg.is_empty() && core::frugal_on() {
+                    cfg.scene = config::Scene::Dark;
+                    cfg.reduced_motion = true;
+                }
                 if let Some(name) = args.get(1).filter(|_| arg == "--preview") {
                     match config::Scene::parse(name) {
                         Some(scene) => cfg.scene = scene,

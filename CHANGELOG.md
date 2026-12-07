@@ -3,6 +3,13 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## Unreleased (p4-session)
+
+- **Frugal mode.** When NIRUWM 0.40 (and later) sets the root property
+  `_NIRUX_FRUGAL` to "1" (on battery, `[battery] frugal`), the screensaver
+  shows the still `dark` scene with reduced motion. A `--preview` still shows
+  the scene asked for. Without the property nothing changes.
+
 ## 0.20.0 (2026-12-07)
 
 ### Changed
