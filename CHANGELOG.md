@@ -3,7 +3,7 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
-## Unreleased (p4-session)
+## 0.21.0 (2026-12-07)
 
 - **Frugal mode.** When NIRUWM 0.40 (and later) sets the root property
   `_NIRUX_FRUGAL` to "1" (on battery, `[battery] frugal`), the screensaver
