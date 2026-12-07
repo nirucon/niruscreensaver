@@ -243,6 +243,11 @@ section of `~/.config/niruwm/config.toml`, or with
 `lock_after_minutes` and `dpms_off_minutes` keys in `screensaver.toml` are
 only used when the shared file sets no `[idle]` values.
 
+On a HiDPI screen the text and clock sizes grow with the suite's scale: `NIRU_UI_SCALE`
+(0.75 to 2.5, `1` turns it off), else `ui_scale` at the top of
+`~/.config/niruwm/appearance.toml` (a number, or `"auto"` for the monitor's
+physical size), else `Xft.dpi` / 96.
+
 ## Files and paths
 
 | Path | Purpose |

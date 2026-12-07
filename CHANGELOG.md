@@ -3,6 +3,19 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## Unreleased (p5-kit): 0.22.0
+
+Needs NIRUKIT 0.6.0.
+
+- **HiDPI.** The text and the clock grow with the suite's scale
+  (`nirukit::look`): `NIRU_UI_SCALE` (0.75 to 2.5, `1` turns it off), else
+  `ui_scale` at the top of `~/.config/niruwm/appearance.toml`, else
+  `Xft.dpi` / 96. At scale 1 nothing changes.
+- The font is found with the suite's one monospace pattern
+  (`nirukit::look::MONO_PATTERN`).
+- Any key still ends the screensaver: the suite's in-app key standard does
+  not apply to it.
+
 ## 0.21.0 (2026-12-07)
 
 - **Frugal mode.** When NIRUWM 0.40 (and later) sets the root property

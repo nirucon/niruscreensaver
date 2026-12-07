@@ -625,6 +625,8 @@ fn draw_cava_frame(
 /// the spectrum has sound (see `cava::PowerGate`) or a fade runs.
 pub fn run(cfg: config::Config, coverage: core::Coverage) -> Result<()> {
     let mut surface = core::Surface::new("NIRUSCREENSAVER", coverage)?;
+    // HiDPI: NIRU_UI_SCALE, ui_scale or Xft.dpi, as every NIRUKIT app.
+    let cfg = cfg.scaled(nirukit::look::detect_scale(&surface.c, surface.screen_num));
     let font = core::find_font(cfg.font_path.as_deref());
     if font.is_empty() {
         return Err("no monospace font found; set font_path in the config".into());
