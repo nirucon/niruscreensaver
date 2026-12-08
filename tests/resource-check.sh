@@ -1,5 +1,8 @@
 #!/bin/sh
 # Repeated exposures must not reload fonts; input still dismisses immediately.
+# Its own process group: whatever it starts ends with it (tests/pgroup.sh).
+# shellcheck disable=SC1091
+. "$(dirname "$0")/pgroup.sh"
 set -eu
 BIN=${1:?path to niruscreensaver}
 MODE=${2:-check}

@@ -7,6 +7,11 @@ git history.
 
 Version 0.22.1. Tests only; the screensaver itself is unchanged.
 
+- Tests: every test that starts helpers (Xvfb, dbus-daemon, dbus-monitor,
+  fixtures) runs in a process group of its own (`tests/pgroup.sh`, with
+  setsid). When the test ends, fails or is interrupted, whatever is still
+  in that group is ended, so a run leaves no orphans behind. Only that
+  group is signalled.
 - `tests/resource-check.sh` waits for conditions instead of fixed sleeps:
   Xvfb answering, the saver holding the input (its window has the focus,
   which it sets after the keyboard and pointer grabs), the start-up font
