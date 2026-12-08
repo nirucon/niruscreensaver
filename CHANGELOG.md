@@ -3,9 +3,19 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
-## Unreleased (b-tidy)
+## Unreleased (b-tidy, frugal-opt)
 
-Version 0.22.1. Tests only; the screensaver itself is unchanged.
+Version 0.22.1.
+
+- **The chosen scene runs on battery too** (owner decision 2026-12-08).
+  Until now frugal mode (`_NIRUX_FRUGAL` = "1" on the root, set by NIRUWM
+  on battery) always switched to the still `dark` scene. That is now
+  opt-in: `battery_saver = true` in screensaver.toml (or
+  `niruscreensaver --set battery_saver true`, or NIRUSETTINGS > Screensaver)
+  brings the dark scene on battery back. The default is `false`: the
+  chosen scene, with its motion and music, runs as on the charger.
+  `--settings` and `--config` list the key. Without frugal mode nothing
+  changes. `tests/resource-check.sh` checks both cases with the demo scene.
 
 - Tests: every test that starts helpers (Xvfb, dbus-daemon, dbus-monitor,
   fixtures) runs in a process group of its own (`tests/pgroup.sh`, with

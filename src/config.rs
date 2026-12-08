@@ -182,6 +182,10 @@ pub struct Config {
     /// Draw the machine's hostname under the clock. Off by default, so a
     /// screen left in a shared place does not name the machine.
     pub show_hostname: bool,
+    /// On battery (NIRUWM's frugal mode, `_NIRUX_FRUGAL` = "1" on the root),
+    /// show the still dark scene instead of the chosen one. Off by default:
+    /// the chosen scene runs on battery as it does on the charger.
+    pub battery_saver: bool,
     pub palette: palette::Palette,
 }
 
@@ -377,6 +381,7 @@ impl Default for Config {
             show_media: true,
             reduced_motion: false,
             show_hostname: false,
+            battery_saver: false,
             palette: palette::Palette::default(),
         }
     }
@@ -567,6 +572,11 @@ impl Config {
         if let Some(enabled) = v.get("show_hostname").and_then(|x| x.as_bool()) {
             cfg.show_hostname = enabled;
         }
+        if let Some(enabled) = v.get("battery_saver") {
+            cfg.battery_saver = enabled
+                .as_bool()
+                .ok_or("battery_saver must be true or false")?;
+        }
         if let Some(t) = v.get("palette").and_then(|x| x.as_table()) {
             let get = |name: &str, fallback: u32| -> u32 {
                 t.get(name)
@@ -611,7 +621,7 @@ impl Config {
 
     pub fn describe(&self) -> String {
         format!(
-            "config: {}\nidle after: {} min\nlock {} min later\ndisplay off: {} min after locking\nlegacy lock_timeout_minutes: {} (ignored)\naway text after: {} s\nclock size: {}\nfont: {}\nlayout: {}\nvisualizer: {}\nvisual: {}\nquotes: {}\nrune font: {}\ndismiss on motion: {}\nshow media: {}\nreduced motion: {}\nshow hostname: {}\nscene: {}\nshuffle: {}\nphotos folder: {}\nphotos seconds: {}",
+            "config: {}\nidle after: {} min\nlock {} min later\ndisplay off: {} min after locking\nlegacy lock_timeout_minutes: {} (ignored)\naway text after: {} s\nclock size: {}\nfont: {}\nlayout: {}\nvisualizer: {}\nvisual: {}\nquotes: {}\nrune font: {}\ndismiss on motion: {}\nshow media: {}\nreduced motion: {}\nshow hostname: {}\nbattery saver: {}\nscene: {}\nshuffle: {}\nphotos folder: {}\nphotos seconds: {}",
             config_file().display(),
             self.idle_minutes,
             self.lock_after_minutes,
@@ -633,6 +643,7 @@ impl Config {
             if self.show_media { "on" } else { "off" },
             if self.reduced_motion { "on" } else { "off" },
             if self.show_hostname { "on" } else { "off" },
+            if self.battery_saver { "on" } else { "off" },
             self.scene.as_str(),
             self.shuffle
                 .iter()
@@ -826,6 +837,26 @@ mod tests {
         assert_eq!(p.focus, 0x040506);
         assert_eq!(p.background, 0x000000);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn battery_saver_is_opt_in() {
+        assert!(!Config::default().battery_saver);
+        assert!(!Config::check_text("").unwrap().battery_saver);
+        assert!(
+            Config::check_text("battery_saver = true")
+                .unwrap()
+                .battery_saver
+        );
+        assert!(
+            !Config::check_text("battery_saver = false")
+                .unwrap()
+                .battery_saver
+        );
+        assert!(Config::check_text("battery_saver = \"yes\"").is_err());
+        assert!(Config::default()
+            .describe()
+            .contains("\nbattery saver: off\n"));
     }
 
     #[test]

@@ -234,6 +234,7 @@ show_away_after_seconds = 60
 dismiss_on_motion = false       # true: dismiss after 24 px of pointer motion
 reduced_motion = false          # true: no fades
 show_hostname = false           # true: show the machine name under the clock
+battery_saver = false           # true: the still dark scene on battery
 ```
 
 **Timing** (when the screensaver appears, when the lock follows, when the

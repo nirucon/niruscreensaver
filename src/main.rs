@@ -1042,10 +1042,11 @@ fn main() {
                 } else {
                     core::Coverage::All
                 };
-                // Frugal mode (on battery): the dark scene, kept still (the
-                // line moves once a minute), without music. A preview shows
-                // what was asked for.
-                if arg.is_empty() && core::frugal_on() {
+                // Frugal mode (on battery), only with `battery_saver = true`:
+                // the dark scene, kept still (the line moves once a minute),
+                // without music. By default the chosen scene runs on battery
+                // as on the charger. A preview shows what was asked for.
+                if arg.is_empty() && cfg.battery_saver && core::frugal_on() {
                     cfg.scene = config::Scene::Dark;
                     cfg.reduced_motion = true;
                 }

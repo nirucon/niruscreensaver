@@ -82,6 +82,10 @@ reduced_motion = false
 # a shared place does not name the machine.
 show_hostname = false
 
+# On battery (NIRUWM's frugal mode) the chosen scene runs as on the charger.
+# true shows the still dark scene on battery instead, without music.
+battery_saver = false
+
 [palette]
 background = "000000"
 foreground = "e5e5e5"

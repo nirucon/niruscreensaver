@@ -28,7 +28,8 @@ Keys for --set:
   show_media         true or false
   reduced_motion     true or false
   show_hostname      true or false
-  dismiss_on_motion  true or false";
+  dismiss_on_motion  true or false
+  battery_saver      true or false (the dark scene on battery)";
 
 /// The keys `--set` accepts and what kind of value each one takes.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -40,7 +41,7 @@ enum Kind {
     List,
 }
 
-const KEYS: [(&str, Kind); 10] = [
+const KEYS: [(&str, Kind); 11] = [
     ("scene", Kind::Word),
     ("layout", Kind::Word),
     ("visual", Kind::Word),
@@ -51,6 +52,7 @@ const KEYS: [(&str, Kind); 10] = [
     ("reduced_motion", Kind::Switch),
     ("show_hostname", Kind::Switch),
     ("dismiss_on_motion", Kind::Switch),
+    ("battery_saver", Kind::Switch),
 ];
 
 /// `name<TAB>on|off<TAB>shuffle|-<TAB>description`, one line per scene.
@@ -88,6 +90,7 @@ pub fn settings_lines(cfg: &Config) -> String {
         ("reduced_motion", on(cfg.reduced_motion).into()),
         ("show_hostname", on(cfg.show_hostname).into()),
         ("dismiss_on_motion", on(cfg.dismiss_on_motion).into()),
+        ("battery_saver", on(cfg.battery_saver).into()),
     ]
     .iter()
     .map(|(k, v)| format!("{k}\t{v}\n"))
@@ -278,6 +281,19 @@ mod tests {
         let lines = list_lines(&Config::check_text("").unwrap());
         assert!(lines.contains("demo\toff\t-\t"));
         assert!(with_setting("", "visual", "music").is_ok());
+    }
+
+    #[test]
+    fn battery_saver_can_be_set_and_is_listed() {
+        let cfg = Config::check_text("").unwrap();
+        assert!(settings_lines(&cfg).contains("battery_saver\tfalse\n"));
+        let text = with_setting(FILE, "battery_saver", "true").unwrap();
+        assert!(text.contains("battery_saver = true"));
+        let cfg = Config::check_text(&text).unwrap();
+        assert!(cfg.battery_saver);
+        assert!(settings_lines(&cfg).contains("battery_saver\ttrue\n"));
+        assert!(with_setting(FILE, "battery_saver", "maybe").is_err());
+        assert!(USAGE.contains("battery_saver"));
     }
 
     #[test]

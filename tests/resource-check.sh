@@ -292,6 +292,24 @@ xdotool key space; wait_gone
 i=0
 while kill -0 "$demo_pid" 2>/dev/null && [ "$i" -lt 20 ]; do sleep 0.05; i=$((i+1)); done
 kill -0 "$demo_pid" 2>/dev/null && { echo "FAIL nirudemo outlived the saver"; exit 1; }
+# Frugal mode (on battery, _NIRUX_FRUGAL = "1" on the root): the chosen scene
+# still runs by default; only battery_saver = true shows the dark scene.
+xprop -root -f _NIRUX_FRUGAL 8s -set _NIRUX_FRUGAL 1
+rm -f "$TEST/demo-args"
+"$BIN" > "$TEST/saver-frugal.log" 2>&1 & SAVER=$!
+demo_started() { [ -s "$TEST/demo-args" ]; }
+wait_for demo_started || { cat "$TEST/saver-frugal.log"; echo "FAIL on battery the chosen scene did not run"; exit 1; }
+xdotool key space; wait_gone
+printf 'scene = "demo"\nbattery_saver = true\n' > "$XDG_CONFIG_HOME/niruui/screensaver.toml"
+rm -f "$TEST/demo-args"
+"$BIN" > "$TEST/saver-frugal-saver.log" 2>&1 & SAVER=$!
+ready "$TEST/saver-frugal-saver.log"
+sleep 1
+[ ! -e "$TEST/demo-args" ] || { echo "FAIL battery_saver = true still ran the demo on battery"; exit 1; }
+xdotool key space; wait_gone
+xprop -root -remove _NIRUX_FRUGAL
+printf 'scene = "demo"\n' > "$XDG_CONFIG_HOME/niruui/screensaver.toml"
+printf 'PASS: on battery the chosen scene runs; battery_saver = true shows the dark scene\n'
 # A nirudemo that exits at once: dark on that monitor, logged once, and the
 # saver still runs until a key.
 printf '#!/bin/sh\necho started >> "$FIXTURE/demo-quick"\nexit 1\n' > "$TEST/bin/nirudemo"
