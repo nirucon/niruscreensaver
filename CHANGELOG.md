@@ -3,9 +3,7 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
-## Unreleased (b-tidy, frugal-opt)
-
-Version 0.22.1.
+## 0.22.1 (2026-12-08)
 
 - **The chosen scene runs on battery too** (owner decision 2026-12-08).
   Until now frugal mode (`_NIRUX_FRUGAL` = "1" on the root, set by NIRUWM
