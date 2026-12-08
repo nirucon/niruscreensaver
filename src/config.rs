@@ -572,10 +572,8 @@ impl Config {
         if let Some(enabled) = v.get("show_hostname").and_then(|x| x.as_bool()) {
             cfg.show_hostname = enabled;
         }
-        if let Some(enabled) = v.get("battery_saver") {
-            cfg.battery_saver = enabled
-                .as_bool()
-                .ok_or("battery_saver must be true or false")?;
+        if let Some(enabled) = v.get("battery_saver").and_then(|x| x.as_bool()) {
+            cfg.battery_saver = enabled;
         }
         if let Some(t) = v.get("palette").and_then(|x| x.as_table()) {
             let get = |name: &str, fallback: u32| -> u32 {
@@ -853,7 +851,12 @@ mod tests {
                 .unwrap()
                 .battery_saver
         );
-        assert!(Config::check_text("battery_saver = \"yes\"").is_err());
+        // Like the other switches, a value that is not a boolean is ignored.
+        assert!(
+            !Config::check_text("battery_saver = \"yes\"")
+                .unwrap()
+                .battery_saver
+        );
         assert!(Config::default()
             .describe()
             .contains("\nbattery saver: off\n"));
