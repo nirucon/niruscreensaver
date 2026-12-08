@@ -3,6 +3,8 @@
 set -eu
 BIN=${1:?path to niruscreensaver}
 MODE=${2:-check}
+# The private Xvfb's display number (default 95).
+N=${3:-${XVFB_DISPLAY:-95}}
 TEST=$(mktemp -d)
 SAVER=; XVFB=; XEV=
 cleanup() {
@@ -25,7 +27,7 @@ wait_gone() {
 mkdir -p "$TEST/bin"
 TEST_FONT=$(fc-match -f '%{file}' monospace)
 export TEST_FONT
-export FONT_LOG=$TEST/font-probes DISPLAY=:95 XDG_CONFIG_HOME=$TEST/config
+export FONT_LOG=$TEST/font-probes DISPLAY=:$N XDG_CONFIG_HOME=$TEST/config
 cat > "$TEST/bin/fc-match" <<'HELPER'
 #!/bin/sh
 printf 'font\n' >> "$FONT_LOG"
@@ -33,14 +35,40 @@ printf '%s' "$TEST_FONT"
 HELPER
 chmod +x "$TEST/bin/fc-match"
 export PATH=$TEST/bin:$PATH
-Xvfb :95 -screen 0 1024x768x24 -nolisten tcp -noreset > "$TEST/xvfb.log" 2>&1 & XVFB=$!
-sleep 1
+# Waits are for a condition, polled every 25 ms with a timeout, not fixed:
+# wait_for CONDITION... (5 s), or wait_for_in SECONDS CONDITION...
+wait_for_in() {
+  limit=$(($1 * 40)); shift
+  i=0
+  until "$@"; do
+    i=$((i + 1)); [ "$i" -lt "$limit" ] || return 1
+    sleep 0.025
+  done
+}
+wait_for() { wait_for_in 5 "$@"; }
+# The saver is up: its window has the input focus, which it sets after
+# taking the keyboard and the pointer.
+focused() {
+  [ -n "$SAVER" ] && kill -0 "$SAVER" 2>/dev/null || return 1
+  [ "$(xdotool getwindowname "$(xdotool getwindowfocus 2>/dev/null)" 2>/dev/null)" = NIRUSCREENSAVER ]
+}
+ready() { wait_for focused || { cat "$1" 2>/dev/null; echo "FAIL saver not ready"; exit 1; }; }
+Xvfb ":$N" -screen 0 1024x768x24 -nolisten tcp -noreset > "$TEST/xvfb.log" 2>&1 & XVFB=$!
+wait_for xdpyinfo -display ":$N" > /dev/null 2>&1 || { cat "$TEST/xvfb.log"; echo "FAIL Xvfb :$N did not start"; exit 1; }
 "$BIN" > "$TEST/saver.log" 2>&1 & SAVER=$!
-sleep 1
+ready "$TEST/saver.log"
 # Start-up looks up the text and the rune font once each; exposures add none.
+# They follow the grabs at once; wait for both (or a second, as before, when
+# there is no rune font).
+font_lookups() { [ "$(wc -l < "$FONT_LOG" 2>/dev/null || echo 0)" -ge 2 ]; }
+wait_for_in 1 font_lookups || :
 startup=$(wc -l < "$FONT_LOG")
 for _ in 1 2 3 4 5; do xrefresh; sleep 0.2; done
-sleep 1
+# Until the saver has handled them: its drawing thread is idle for 150 ms
+# (at most 2 s; it used to be a fixed second).
+main_switches() { awk '/ctxt_switches/{s+=$2} END{print s+0}' /proc/"$SAVER"/task/"$SAVER"/status; }
+idle() { a=$(main_switches); sleep 0.15; [ "$(main_switches)" = "$a" ]; }
+wait_for_in 2 idle || :
 kill -0 "$SAVER"
 probes=$(($(wc -l < "$FONT_LOG") - startup))
 rss=$(awk '/VmRSS:/{print $2}' "/proc/$SAVER/status")
@@ -58,7 +86,7 @@ SAVER=
 
 # A mouse click is an equally explicit dismissal.
 "$BIN" > "$TEST/saver-click.log" 2>&1 & SAVER=$!
-sleep 1
+ready "$TEST/saver-click.log"
 xdotool click 1
 i=0
 while kill -0 "$SAVER" 2>/dev/null; do
@@ -76,18 +104,19 @@ geometry() {
   xwininfo -id "$wid" | awk '/Width:/{w=$2} /Height:/{h=$2} END{print w "x" h}'
 }
 "$BIN" > "$TEST/saver-resize.log" 2>&1 & SAVER=$!
-sleep 1
+ready "$TEST/saver-resize.log"
 [ "$(geometry)" = 1024x768 ] || { echo "FAIL initial geometry: $(geometry)"; exit 1; }
 # A compositor must not dim the saver: full opacity and a stable class (S2).
 wid=$(xwininfo -root -tree | awk '/"NIRUSCREENSAVER"/{print $1; exit}')
 xprop -id "$wid" _NET_WM_WINDOW_OPACITY WM_CLASS > "$TEST/props"
 grep -qx '_NET_WM_WINDOW_OPACITY(CARDINAL) = 4294967295' "$TEST/props" || { cat "$TEST/props"; echo "FAIL opacity hint"; exit 1; }
 grep -qx 'WM_CLASS(STRING) = "NIRUSCREENSAVER", "NIRUSCREENSAVER"' "$TEST/props" || { cat "$TEST/props"; echo "FAIL WM_CLASS"; exit 1; }
+is_geometry() { [ "$(geometry)" = "$1" ]; }
 xrandr --fb 800x600 >/dev/null 2>&1 || true
-sleep 1
+wait_for is_geometry 800x600 || :
 [ "$(geometry)" = 800x600 ] || { echo "FAIL shrink geometry: $(geometry)"; exit 1; }
 xrandr --fb 1024x768 >/dev/null 2>&1 || true
-sleep 1
+wait_for is_geometry 1024x768 || :
 [ "$(geometry)" = 1024x768 ] || { echo "FAIL restore geometry: $(geometry)"; exit 1; }
 xdotool key space
 i=0
@@ -102,12 +131,13 @@ SAVER=
 # The dismissing key or click never reaches the focused application, neither
 # its press nor its release (S3). xev stands in for a terminal under the pointer.
 xev -event keyboard -event button -geometry 400x300+0+0 > "$TEST/xev.log" 2>&1 & XEV=$!
-sleep 1
+xev_up() { xdotool search --name '^Event Tester$' > /dev/null 2>&1; }
+wait_for xev_up || { echo "FAIL xev did not open"; exit 1; }
 xdotool mousemove 100 100
 xdotool windowfocus --sync "$(xdotool search --name '^Event Tester$' | head -1)"
 for input in key button; do
   "$BIN" > "$TEST/saver-$input.log" 2>&1 & SAVER=$!
-  sleep 1
+  ready "$TEST/saver-$input.log"
   if [ "$input" = key ]; then xdotool keydown a; else xdotool mousedown 1; fi
   sleep 0.3
   kill -0 "$SAVER" || { echo "FAIL saver ungrabbed with the $input still down"; exit 1; }
@@ -129,14 +159,14 @@ pointer_to() {
   xdotool mousemove $((X + $1)) $((Y + $2))
 }
 "$BIN" > "$TEST/saver-motion.log" 2>&1 & SAVER=$!
-sleep 1
+ready "$TEST/saver-motion.log"
 pointer_to 200 150; sleep 0.5
 kill -0 "$SAVER" || { echo "FAIL motion dismissed by default"; exit 1; }
 xdotool key space; wait_gone
 mkdir -p "$XDG_CONFIG_HOME/niruui"
 printf 'dismiss_on_motion = true\n' > "$XDG_CONFIG_HOME/niruui/screensaver.toml"
 "$BIN" > "$TEST/saver-motion.log" 2>&1 & SAVER=$!
-sleep 1
+ready "$TEST/saver-motion.log"
 pointer_to 10 10; sleep 0.5
 kill -0 "$SAVER" || { echo "FAIL a 14 px move dismissed"; exit 1; }
 pointer_to 40 0; sleep 0.2
@@ -275,7 +305,8 @@ rm "$TEST/bin/nirudemo"
 # No nirudemo at all.
 if ! PATH=$TEST/bin:/usr/bin:/bin command -v nirudemo > /dev/null; then
   PATH=$TEST/bin:/usr/bin:/bin "$BIN" > "$TEST/saver-demo-none.log" 2>&1 & SAVER=$!
-  sleep 1
+  logged_none() { grep -q 'nirudemo is not installed' "$TEST/saver-demo-none.log"; }
+  wait_for logged_none || :
   kill -0 "$SAVER" || { cat "$TEST/saver-demo-none.log"; echo "FAIL the saver ended without nirudemo"; exit 1; }
   grep -q 'nirudemo is not installed; showing the dark scene' "$TEST/saver-demo-none.log" ||
     { cat "$TEST/saver-demo-none.log"; echo "FAIL a missing nirudemo was not logged"; exit 1; }
@@ -302,7 +333,7 @@ rm "$XDG_CONFIG_HOME/niruui/screensaver.toml"
 
 # A second saver cannot claim success when the first already owns the grabs.
 "$BIN" > "$TEST/saver-first.log" 2>&1 & SAVER=$!
-sleep 1
+ready "$TEST/saver-first.log"
 if "$BIN" > "$TEST/saver-second.log" 2>&1; then
   echo "FAIL second saver claimed success while input was grabbed" >&2
   exit 1

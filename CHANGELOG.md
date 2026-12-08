@@ -3,6 +3,21 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## Unreleased (b-tidy)
+
+Version 0.22.1. Tests only; the screensaver itself is unchanged.
+
+- `tests/resource-check.sh` waits for conditions instead of fixed sleeps:
+  Xvfb answering, the saver holding the input (its window has the focus,
+  which it sets after the keyboard and pointer grabs), the start-up font
+  lookups, the saver idle after the exposures, the window at its new size
+  after a root resize, xev's window, and the "nirudemo is not installed"
+  line. Each polls every 25 ms with a timeout. The checks are the same;
+  the measurement windows (CAVA silence, quote-view wakeups, c64 CPU) keep
+  their fixed lengths. A run takes about 36 s instead of 49 s on othala.
+- The test's Xvfb display can be chosen: a third argument or
+  `XVFB_DISPLAY` (default 95, as before).
+
 ## 0.22.0 (2026-12-07)
 
 Needs NIRUKIT 0.6.0.
