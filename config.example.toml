@@ -49,6 +49,13 @@ visualizer = true
 #   "music"  the spectrum while music plays, otherwise nothing
 #   "none"   neither (visualizer = false also means this)
 visual = "auto"
+# Where the spectrum comes from:
+#   "auto"     NIRUAUVI's shared service when niruauvi is installed (one
+#              capture for every visualiser, levelled bands, nothing at all
+#              in silence), otherwise CAVA (the default)
+#   "niruauvi" NIRUAUVI only (falls back to CAVA if the service cannot start)
+#   "cava"     CAVA, as before 0.23
+spectrum_source = "auto"
 # Which quote collections (~/.config/niru/quotes/NAME.txt) to show, by name;
 # "*" matches anything, "?" one character. One pattern or an array:
 #   quotes = ["*"]                       every collection (the default)

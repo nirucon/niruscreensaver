@@ -624,6 +624,7 @@ fn draw_cava_frame(
 /// tick. The panel is repainted with each CAVA frame only while the display is on and
 /// the spectrum has sound (see `cava::PowerGate`) or a fade runs.
 pub fn run(cfg: config::Config, coverage: core::Coverage) -> Result<()> {
+    nirukit::retro::cava::set_source(cfg.spectrum_source);
     let mut surface = core::Surface::new("NIRUSCREENSAVER", coverage)?;
     // HiDPI: NIRU_UI_SCALE, ui_scale or Xft.dpi, as every NIRUKIT app.
     let cfg = cfg.scaled(nirukit::look::detect_scale(&surface.c, surface.screen_num));

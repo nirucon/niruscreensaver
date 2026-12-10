@@ -3,6 +3,14 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.23.0 (2026-12-10)
+
+- **The spectrum can come from NIRUAUVI.** New `spectrum_source` key:
+  `auto` (the default) uses NIRUAUVI's shared service when `niruauvi` is
+  installed and CAVA otherwise; `niruauvi` and `cava` pin one. CAVA stays
+  the fallback.
+- NIRUKIT 0.8.0.
+
 ## 0.22.1 (2026-12-08)
 
 - **The chosen scene runs on battery too** (owner decision 2026-12-08).
