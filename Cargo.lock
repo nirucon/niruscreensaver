@@ -286,8 +286,8 @@ dependencies = [
 
 [[package]]
 name = "nirukit"
-version = "0.8.0"
-source = "git+https://github.com/nirucon/nirukit?tag=v0.8.0#eccf157a6403c4bf1dc45307ac21f398699b5531"
+version = "0.9.0"
+source = "git+https://github.com/nirucon/nirukit?tag=v0.9.0#bc0e2b82e665ff5f8458d753949e36d023045470"
 dependencies = [
  "ab_glyph",
  "libc",
@@ -298,7 +298,7 @@ dependencies = [
 
 [[package]]
 name = "niruscreensaver"
-version = "0.23.0"
+version = "0.24.0"
 dependencies = [
  "ab_glyph",
  "chrono",
