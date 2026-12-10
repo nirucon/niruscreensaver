@@ -83,7 +83,7 @@ NIRUX-owned binaries are maintained with `nirux update`.
 niruscreensaver             # show it now, on every monitor
 niruscreensaver --preview   # preview it on one monitor (focused, else primary)
 niruscreensaver --preview demo   # preview a scene without choosing it
-niruscreensaver --config    # print the effective settings
+niruscreensaver --config    # print the effective settings; exit 1 on a bad value
 niruscreensaver --list      # the scenes, the chosen one and the shuffle list
 niruscreensaver --settings  # the settings the launcher's Screensaver view shows
 niruscreensaver --set scene photos         # change one setting, comments kept

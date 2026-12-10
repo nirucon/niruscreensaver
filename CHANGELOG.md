@@ -3,6 +3,22 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.25.1 (2026-12-10)
+
+- **Bad values in screensaver.toml are named, and only they fall back.**
+  One bad value stopped the screensaver from starting at all, the message
+  did not show the value, and wrong types (a switch that is not true or
+  false, minutes in quotes) were silently ignored. Now each key is checked
+  on its own: a bad value keeps that key's default while the others apply,
+  and the message names the key, the value and what is allowed, for example
+  `scene = "aurora": must be clock, photos, ...`. The screensaver runs with
+  the defaults for the bad keys and says so on stderr. `--config` exits 1
+  when there is such a value (also for an unreadable file or broken TOML)
+  and lists unknown keys as ignored; `--set` still refuses a bad value.
+  `font_size` and `clock_size` accept whole numbers.
+- Tests: `tests/config-check.sh` (CI) for `--config` and a screensaver with
+  a bad value in its own Xvfb; config unit tests.
+
 ## 0.25.0 (2026-12-10)
 
 - **Three new scenes**, shared with NIRULOCK 0.42.0's layouts through

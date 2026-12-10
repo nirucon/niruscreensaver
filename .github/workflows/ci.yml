@@ -20,11 +20,13 @@ jobs:
           sudo apt-get update && sudo apt-get install -y xvfb x11-utils x11-xserver-utils xdotool fonts-dejavu-core fontconfig procps
           cargo build --release --locked
           sh tests/resource-check.sh "$PWD/target/release/niruscreensaver"
+      - name: Bad config values are reported; the screensaver still runs
+        run: sh tests/config-check.sh "$PWD/target/release/niruscreensaver" :187
       - name: Shellcheck
         run: |
           docker run --rm -v "$PWD":/src:ro koalaman/shellcheck:stable \
             -S warning -s sh -e SC1007 /src/install.sh /src/tests/installer.sh \
-            /src/tests/resource-check.sh
+            /src/tests/resource-check.sh /src/tests/config-check.sh
 
   msrv:
     strategy:

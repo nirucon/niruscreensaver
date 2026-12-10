@@ -442,6 +442,103 @@ pub fn expand_home(path: &str) -> std::path::PathBuf {
     }
 }
 
+/// What `Config::load_checked` found wrong with screensaver.toml.
+#[derive(Debug, Default, PartialEq)]
+pub struct Report {
+    /// Keys with a value that cannot be used, each as
+    /// `key = value: what is allowed`. Each such key uses its default.
+    pub problems: Vec<String>,
+    /// Keys NIRUSCREENSAVER does not know; they are ignored.
+    pub ignored: Vec<String>,
+}
+
+/// Every top-level key of screensaver.toml.
+const KNOWN_KEYS: &[&str] = &[
+    "font_path",
+    "scene",
+    "shuffle",
+    "photos_folder",
+    "photos_seconds",
+    "font_size",
+    "layout",
+    "visualizer",
+    "visual",
+    "spectrum_source",
+    "spectrum_smoothing",
+    "quotes",
+    "rune_font_path",
+    "clock_size",
+    "idle_minutes",
+    "lock_after_minutes",
+    "dpms_off_minutes",
+    "lock_timeout_minutes",
+    "show_away_after_seconds",
+    "dismiss_on_motion",
+    "show_media",
+    "reduced_motion",
+    "show_hostname",
+    "battery_saver",
+    "palette",
+];
+
+const PALETTE_KEYS: &[&str] = &["background", "foreground", "muted", "border", "focus"];
+
+/// A number, written with or without a decimal point.
+fn number(x: &toml::Value) -> Option<f64> {
+    x.as_float().or_else(|| x.as_integer().map(|n| n as f64))
+}
+
+/// A value as it is written in the file, shortened for a message.
+fn shown(x: &toml::Value) -> String {
+    let text = x.to_string().replace('\n', " ");
+    if text.chars().count() > 60 {
+        format!("{}...", text.chars().take(57).collect::<String>())
+    } else {
+        text
+    }
+}
+
+#[derive(Default)]
+struct Check {
+    problems: Vec<String>,
+    ignored: Vec<String>,
+}
+
+impl Check {
+    fn bad(&mut self, key: &str, value: &toml::Value, allowed: &str) {
+        self.problems
+            .push(format!("{key} = {}: {allowed}", shown(value)));
+    }
+
+    fn string<'a>(&mut self, v: &'a toml::Value, key: &str) -> Option<&'a str> {
+        let x = v.get(key)?;
+        let s = x.as_str();
+        if s.is_none() {
+            self.bad(key, x, "must be a string in quotes");
+        }
+        s
+    }
+
+    fn boolean(&mut self, v: &toml::Value, key: &str) -> Option<bool> {
+        let x = v.get(key)?;
+        let b = x.as_bool();
+        if b.is_none() {
+            self.bad(key, x, "must be true or false");
+        }
+        b
+    }
+
+    /// A whole number, 0 or more (larger values are capped at 100000).
+    fn minutes(&mut self, v: &toml::Value, key: &str) -> Option<u32> {
+        let x = v.get(key)?;
+        let n = x.as_integer().filter(|n| *n >= 0);
+        if n.is_none() {
+            self.bad(key, x, "must be a whole number, 0 or more");
+        }
+        n.map(|n| n.min(100_000) as u32)
+    }
+}
+
 pub fn config_file() -> std::path::PathBuf {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(std::path::PathBuf::from)
@@ -463,179 +560,273 @@ impl Config {
         self
     }
 
+    /// The settings for the screensaver. A bad value never stops it: each
+    /// bad key falls back to its default, the other keys apply, and every
+    /// problem is said on stderr. An unreadable file or broken TOML gives
+    /// all defaults.
     pub fn load() -> Result<Self> {
+        let (cfg, report) = Self::load_checked();
+        let path = config_file();
+        for problem in &report.problems {
+            eprintln!(
+                "niruscreensaver: {}: {problem}; using the default",
+                path.display()
+            );
+        }
+        Ok(cfg)
+    }
+
+    /// The settings and what is wrong with the file, for `--config`.
+    pub fn load_checked() -> (Self, Report) {
         let path = config_file();
         let text = match std::fs::read_to_string(&path) {
             Ok(t) => t,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let empty = toml::Value::Table(Default::default());
-                return Self::from_value_with(&empty, suite_palette());
+                return Self::checked(&empty, suite_palette());
             }
-            Err(e) => return Err(format!("{}: {e}", path.display()).into()),
+            Err(e) => {
+                return (
+                    Self::default(),
+                    Report {
+                        problems: vec![format!("cannot be read ({e}); every key")],
+                        ignored: Vec::new(),
+                    },
+                )
+            }
         };
-        let value: toml::Value = text
-            .parse()
-            .map_err(|e| format!("{}: {e}", path.display()))?;
-        Self::from_value_with(&value, suite_palette())
-            .map_err(|e| format!("{}: {e}", path.display()).into())
+        match text.parse::<toml::Value>() {
+            Ok(value) => Self::checked(&value, suite_palette()),
+            Err(e) => (
+                Self::default(),
+                Report {
+                    problems: vec![format!(
+                        "is not valid TOML ({}); every key",
+                        e.to_string().trim().replace('\n', " ")
+                    )],
+                    ignored: Vec::new(),
+                },
+            ),
+        }
     }
 
     #[cfg(test)]
     fn from_value(v: &toml::Value) -> Result<Self> {
-        Self::from_value_with(v, None)
+        Self::first_problem(Self::checked(v, None))
     }
 
-    /// Check a whole settings file as it would be loaded.
+    /// Check a whole settings file as it would be loaded: the first bad
+    /// value is the error.
     pub fn check_text(text: &str) -> Result<Self> {
         let value: toml::Value = text.parse().map_err(|e| format!("{e}"))?;
-        Self::from_value_with(&value, None)
+        Self::first_problem(Self::checked(&value, None))
     }
 
-    fn from_value_with(v: &toml::Value, suite: Option<palette::Palette>) -> Result<Self> {
+    fn first_problem((cfg, report): (Self, Report)) -> Result<Self> {
+        match report.problems.into_iter().next() {
+            Some(problem) => Err(problem.into()),
+            None => Ok(cfg),
+        }
+    }
+
+    /// Read every key of a parsed file. A key whose value is wrong keeps its
+    /// default and is reported with its value and what is allowed; unknown
+    /// keys are ignored and listed.
+    fn checked(v: &toml::Value, suite: Option<palette::Palette>) -> (Self, Report) {
         let mut cfg = Self::default();
+        let mut check = Check::default();
         if let Some(suite) = suite {
             cfg.palette = suite;
         }
-        if let Some(t) = v.get("font_path").and_then(|x| x.as_str()) {
+        if let Some(table) = v.as_table() {
+            for key in table.keys() {
+                if !KNOWN_KEYS.contains(&key.as_str()) {
+                    check.ignored.push(key.clone());
+                }
+            }
+        }
+        if let Some(t) = check.string(v, "font_path") {
             cfg.font_path = Some(t.to_string());
         }
-        if let Some(scene) = v.get("scene") {
-            cfg.scene = scene
-                .as_str()
-                .and_then(Scene::parse)
-                .ok_or_else(|| format!("scene must be {}", scene_names()))?;
+        if let Some(x) = v.get("scene") {
+            match x.as_str().and_then(Scene::parse) {
+                Some(scene) => cfg.scene = scene,
+                None => check.bad("scene", x, &format!("must be {}", scene_names())),
+            }
         }
         if let Some(list) = v.get("shuffle") {
-            let items = list
-                .as_array()
-                .ok_or("shuffle must be a list of scenes")?
-                .iter()
-                .map(|x| {
-                    x.as_str()
-                        .and_then(Scene::parse)
-                        .filter(|s| *s != Scene::Shuffle)
-                        .ok_or_else(|| format!("shuffle lists {}", shuffle_names()))
-                })
-                .collect::<std::result::Result<Vec<_>, _>>()?;
+            let items = list.as_array().and_then(|items| {
+                items
+                    .iter()
+                    .map(|x| {
+                        x.as_str()
+                            .and_then(Scene::parse)
+                            .filter(|s| *s != Scene::Shuffle)
+                    })
+                    .collect::<Option<Vec<_>>>()
+            });
             let mut unique = Vec::new();
-            for scene in items {
-                if !unique.contains(&scene) {
-                    unique.push(scene);
+            for scene in items.iter().flatten() {
+                if !unique.contains(scene) {
+                    unique.push(*scene);
                 }
             }
             if unique.is_empty() {
-                return Err("shuffle needs at least one scene".into());
+                check.bad(
+                    "shuffle",
+                    list,
+                    &format!("must be a list of one or more of {}", shuffle_names()),
+                );
+            } else {
+                cfg.shuffle = unique;
             }
-            cfg.shuffle = unique;
         }
         if let Some(folder) = v.get("photos_folder") {
-            cfg.photos_folder = folder
-                .as_str()
-                .filter(|f| !f.trim().is_empty())
-                .ok_or("photos_folder must be a path")?
-                .to_string();
+            match folder.as_str().filter(|f| !f.trim().is_empty()) {
+                Some(f) => cfg.photos_folder = f.to_string(),
+                None => check.bad("photos_folder", folder, "must be a path in quotes"),
+            }
         }
         if let Some(n) = v.get("photos_seconds") {
-            cfg.photos_seconds = n
-                .as_integer()
-                .filter(|n| (5..=3600).contains(n))
-                .ok_or("photos_seconds must be 5 to 3600")? as u32;
+            match n.as_integer().filter(|n| (5..=3600).contains(n)) {
+                Some(s) => cfg.photos_seconds = s as u32,
+                None => check.bad("photos_seconds", n, "must be a whole number from 5 to 3600"),
+            }
         }
-        if let Some(n) = v.get("font_size").and_then(|x| x.as_float()) {
-            cfg.font_size = n as f32;
+        let mut font_size_set = false;
+        if let Some(x) = v.get("font_size") {
+            match number(x).filter(|n| (8.0..=400.0).contains(n)) {
+                Some(n) => {
+                    cfg.font_size = n as f32;
+                    font_size_set = true;
+                }
+                None => check.bad("font_size", x, "must be a number from 8 to 400"),
+            }
         }
-        if let Some(layout) = v.get("layout").and_then(|x| x.as_str()) {
-            cfg.layout = Layout::parse(layout).ok_or_else(|| {
-                "layout must be minimal, terminal, runic, corner or cava".to_string()
-            })?;
+        if let Some(x) = v.get("layout") {
+            match x.as_str().and_then(Layout::parse) {
+                Some(layout) => cfg.layout = layout,
+                None => check.bad(
+                    "layout",
+                    x,
+                    "must be minimal, terminal, runic, corner or cava",
+                ),
+            }
         }
-        if let Some(enabled) = v.get("visualizer").and_then(|x| x.as_bool()) {
+        if let Some(enabled) = check.boolean(v, "visualizer") {
             cfg.visualizer = enabled;
             if !enabled {
                 cfg.visual = crate::visual::Mode::None;
             }
         }
-        if let Some(visual) = v.get("visual").and_then(|x| x.as_str()) {
-            cfg.visual = crate::visual::Mode::parse(visual)
-                .ok_or_else(|| "visual must be auto, music, cava, quotes or none".to_string())?;
+        if let Some(x) = v.get("visual") {
+            match x.as_str().and_then(crate::visual::Mode::parse) {
+                Some(mode) => cfg.visual = mode,
+                None => check.bad("visual", x, "must be auto, music, cava, quotes or none"),
+            }
         }
-        if let Some(src) = v.get("spectrum_source").and_then(|x| x.as_str()) {
-            cfg.spectrum_source = nirukit::retro::cava::Source::parse(src)
-                .ok_or_else(|| "spectrum_source must be auto, niruauvi or cava".to_string())?;
+        if let Some(x) = v.get("spectrum_source") {
+            match x.as_str().and_then(nirukit::retro::cava::Source::parse) {
+                Some(source) => cfg.spectrum_source = source,
+                None => check.bad("spectrum_source", x, "must be auto, niruauvi or cava"),
+            }
         }
-        if let Some(m) = v.get("spectrum_smoothing").and_then(|x| x.as_str()) {
-            cfg.spectrum_smoothing = nirukit::retro::cava::Smoothing::parse(m)
-                .ok_or_else(|| "spectrum_smoothing must be calm, balanced or direct".to_string())?;
+        if let Some(x) = v.get("spectrum_smoothing") {
+            match x.as_str().and_then(nirukit::retro::cava::Smoothing::parse) {
+                Some(m) => cfg.spectrum_smoothing = m,
+                None => check.bad("spectrum_smoothing", x, "must be calm, balanced or direct"),
+            }
         }
         if let Some(quotes) = v.get("quotes") {
-            cfg.quotes = crate::quotes::patterns(quotes)?;
+            match crate::quotes::patterns(quotes) {
+                Ok(patterns) => cfg.quotes = patterns,
+                Err(e) => check.bad("quotes", quotes, &e.to_string()),
+            }
         }
-        if let Some(t) = v.get("rune_font_path").and_then(|x| x.as_str()) {
+        if let Some(t) = check.string(v, "rune_font_path") {
             cfg.rune_font_path = Some(t.to_string());
         }
-        if let Some(n) = v.get("clock_size").and_then(|x| x.as_float()) {
-            cfg.clock_size = n as f32;
+        if let Some(x) = v.get("clock_size") {
+            match number(x).filter(|n| (8.0..=800.0).contains(n)) {
+                Some(n) => cfg.clock_size = n as f32,
+                None => check.bad("clock_size", x, "must be a number from 8 to 800"),
+            }
         }
-        if let Some(n) = v.get("idle_minutes").and_then(|x| x.as_integer()) {
-            cfg.idle_minutes = n.clamp(0, 100_000) as u32;
+        if let Some(n) = check.minutes(v, "idle_minutes") {
+            cfg.idle_minutes = n;
         }
-        if let Some(n) = v.get("lock_after_minutes").and_then(|x| x.as_integer()) {
-            cfg.lock_after_minutes = n.clamp(0, 100_000) as u32;
+        if let Some(n) = check.minutes(v, "lock_after_minutes") {
+            cfg.lock_after_minutes = n;
         }
-        if let Some(n) = v.get("dpms_off_minutes").and_then(|x| x.as_integer()) {
-            cfg.dpms_off_minutes = n.clamp(0, 100_000) as u32;
+        if let Some(n) = check.minutes(v, "dpms_off_minutes") {
+            cfg.dpms_off_minutes = n;
         }
-        if let Some(n) = v.get("lock_timeout_minutes").and_then(|x| x.as_integer()) {
-            cfg.lock_timeout_minutes = n.clamp(0, 100_000) as u32;
+        if let Some(n) = check.minutes(v, "lock_timeout_minutes") {
+            cfg.lock_timeout_minutes = n;
         }
-        if let Some(n) = v
-            .get("show_away_after_seconds")
-            .and_then(|x| x.as_integer())
-        {
-            cfg.show_away_after_seconds = n.clamp(0, 100_000) as u32;
+        if let Some(n) = check.minutes(v, "show_away_after_seconds") {
+            cfg.show_away_after_seconds = n;
         }
-        if let Some(enabled) = v.get("dismiss_on_motion").and_then(|x| x.as_bool()) {
+        if let Some(enabled) = check.boolean(v, "dismiss_on_motion") {
             cfg.dismiss_on_motion = enabled;
         }
-        if let Some(enabled) = v.get("show_media").and_then(|x| x.as_bool()) {
+        if let Some(enabled) = check.boolean(v, "show_media") {
             cfg.show_media = enabled;
         }
-        if let Some(enabled) = v.get("reduced_motion").and_then(|x| x.as_bool()) {
+        if let Some(enabled) = check.boolean(v, "reduced_motion") {
             cfg.reduced_motion = enabled;
         }
-        if let Some(enabled) = v.get("show_hostname").and_then(|x| x.as_bool()) {
+        if let Some(enabled) = check.boolean(v, "show_hostname") {
             cfg.show_hostname = enabled;
         }
-        if let Some(enabled) = v.get("battery_saver").and_then(|x| x.as_bool()) {
+        if let Some(enabled) = check.boolean(v, "battery_saver") {
             cfg.battery_saver = enabled;
         }
-        if let Some(t) = v.get("palette").and_then(|x| x.as_table()) {
-            let get = |name: &str, fallback: u32| -> u32 {
-                t.get(name)
-                    .and_then(|x| x.as_str())
-                    .and_then(palette::parse_hex)
-                    .unwrap_or(fallback)
-            };
-            let d = cfg.palette.clone();
-            cfg.palette = palette::Palette {
-                background: get("background", d.background),
-                foreground: get("foreground", d.foreground),
-                muted: get("muted", d.muted),
-                border: get("border", d.border),
-                focus: get("focus", d.focus),
-            };
+        if let Some(x) = v.get("palette") {
+            match x.as_table() {
+                Some(t) => {
+                    let mut p = cfg.palette.clone();
+                    for (name, slot) in [
+                        ("background", &mut p.background),
+                        ("foreground", &mut p.foreground),
+                        ("muted", &mut p.muted),
+                        ("border", &mut p.border),
+                        ("focus", &mut p.focus),
+                    ] {
+                        let Some(value) = t.get(name) else {
+                            continue;
+                        };
+                        match value.as_str().and_then(palette::parse_hex) {
+                            Some(c) => *slot = c,
+                            None => check.bad(
+                                &format!("palette.{name}"),
+                                value,
+                                "must be a colour like \"e5e5e5\" or \"#e5e5e5\"",
+                            ),
+                        }
+                    }
+                    cfg.palette = p;
+                    for key in t.keys() {
+                        if !PALETTE_KEYS.contains(&key.as_str()) {
+                            check.ignored.push(format!("palette.{key}"));
+                        }
+                    }
+                }
+                None => check.bad("palette", x, "must be a table ([palette])"),
+            }
         }
         if let Some(appearance) = appearance_value(&suite_base()) {
-            if v.get("font_size").is_none() {
+            if !font_size_set {
                 if let Some(size) = appearance
                     .get("font")
                     .and_then(|font| font.get("size"))
-                    .and_then(|size| size.as_float())
+                    .and_then(number)
+                    .filter(|n| (8.0..=400.0).contains(n))
                 {
                     cfg.font_size = size as f32;
                 }
             }
-            if v.get("font_path").is_none() {
+            if cfg.font_path.is_none() {
                 if let Some(path) = appearance
                     .get("font")
                     .and_then(|font| font.get("path"))
@@ -645,10 +836,13 @@ impl Config {
                 }
             }
         }
-        if !(8.0..=400.0).contains(&cfg.font_size) || !(8.0..=800.0).contains(&cfg.clock_size) {
-            return Err("font_size or clock_size out of range".into());
-        }
-        Ok(cfg)
+        (
+            cfg,
+            Report {
+                problems: check.problems,
+                ignored: check.ignored,
+            },
+        )
     }
 
     pub fn describe(&self) -> String {
@@ -743,7 +937,7 @@ mod tests {
             .to_string();
         assert_eq!(
             e,
-            "shuffle lists clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board or noir"
+            "shuffle = [\"aurora\"]: must be a list of one or more of clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board or noir"
         );
         let e = Config::check_text("scene = \"aurora\"")
             .unwrap_err()
@@ -917,12 +1111,8 @@ mod tests {
                 .unwrap()
                 .battery_saver
         );
-        // Like the other switches, a value that is not a boolean is ignored.
-        assert!(
-            !Config::check_text("battery_saver = \"yes\"")
-                .unwrap()
-                .battery_saver
-        );
+        // A value that is not a boolean is reported; the default applies.
+        assert!(Config::check_text("battery_saver = \"yes\"").is_err());
         assert!(Config::default()
             .describe()
             .contains("\nbattery saver: off\n"));
@@ -933,5 +1123,40 @@ mod tests {
         assert!(!Config::default().show_hostname);
         let v: toml::Value = "show_hostname = true".parse().unwrap();
         assert!(Config::from_value(&v).unwrap().show_hostname);
+    }
+
+    fn report(text: &str) -> (Config, Report) {
+        Config::checked(&text.parse().unwrap(), None)
+    }
+
+    #[test]
+    fn a_bad_value_names_key_value_and_what_is_allowed_and_only_it_falls_back() {
+        let (cfg, r) = report("scene = \"aurora\"\nclock_size = 100.0\nidle_minutes = \"ten\"");
+        assert_eq!(r.problems.len(), 2, "{r:?}");
+        assert!(
+            r.problems[0].starts_with("scene = \"aurora\": must be "),
+            "{r:?}"
+        );
+        assert_eq!(
+            r.problems[1],
+            "idle_minutes = \"ten\": must be a whole number, 0 or more"
+        );
+        let (d, _) = report("");
+        assert_eq!(cfg.scene, d.scene);
+        assert_eq!(cfg.idle_minutes, d.idle_minutes);
+        assert_eq!(cfg.clock_size, 100.0, "the good key applies");
+    }
+
+    #[test]
+    fn unknown_keys_are_ignored_and_listed() {
+        let (_, r) = report("scnee = \"dark\"\n[palette]\nglow = \"ffffff\"");
+        assert!(r.problems.is_empty(), "{r:?}");
+        assert_eq!(r.ignored, ["scnee", "palette.glow"]);
+    }
+
+    #[test]
+    fn the_example_config_has_no_problems() {
+        let (_, r) = report(include_str!("../config.example.toml"));
+        assert_eq!(r, Report::default());
     }
 }
