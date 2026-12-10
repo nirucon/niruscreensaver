@@ -10,7 +10,7 @@
 # programs.
 set -eu
 
-VERSION="0.23.0"
+VERSION="0.24.0"
 REPO="${NIRUSA_REPO:-nirucon/niruscreensaver}"
 BIN="niruscreensaver"
 PREFIX="${NIRUSA_PREFIX:-$HOME/.local}"

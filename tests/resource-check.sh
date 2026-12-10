@@ -38,6 +38,9 @@ printf '%s' "$TEST_FONT"
 HELPER
 chmod +x "$TEST/bin/fc-match"
 export PATH=$TEST/bin:$PATH
+# The fixture CAVA is the spectrum here: never an installed NIRUAUVI
+# (spectrum_source auto would prefer it, and it hears no sound).
+export NIRUAUVI_BIN="$TEST/no-niruauvi"
 # Waits are for a condition, polled every 25 ms with a timeout, not fixed:
 # wait_for CONDITION... (5 s), or wait_for_in SECONDS CONDITION...
 wait_for_in() {

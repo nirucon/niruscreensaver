@@ -159,6 +159,9 @@ pub struct Config {
     /// Where the spectrum comes from: `auto` (NIRUAUVI's shared service
     /// when it is installed, else CAVA), `niruauvi` or `cava`.
     pub spectrum_source: nirukit::retro::cava::Source,
+    /// How NIRUAUVI's spectrum moves: `calm` (default), `balanced` or
+    /// `direct`. CAVA keeps its own smoothing.
+    pub spectrum_smoothing: nirukit::retro::cava::Smoothing,
     /// Patterns of the quote collections to show (`quotes`), default `*`.
     pub quotes: Vec<String>,
     pub clock_size: f32,
@@ -374,6 +377,7 @@ impl Default for Config {
             visualizer: true,
             visual: crate::visual::Mode::Auto,
             spectrum_source: nirukit::retro::cava::Source::Auto,
+            spectrum_smoothing: nirukit::retro::cava::Smoothing::Calm,
             quotes: crate::quotes::all(),
             clock_size: 88.0,
             idle_minutes: 15,
@@ -541,6 +545,10 @@ impl Config {
             cfg.spectrum_source = nirukit::retro::cava::Source::parse(src)
                 .ok_or_else(|| "spectrum_source must be auto, niruauvi or cava".to_string())?;
         }
+        if let Some(m) = v.get("spectrum_smoothing").and_then(|x| x.as_str()) {
+            cfg.spectrum_smoothing = nirukit::retro::cava::Smoothing::parse(m)
+                .ok_or_else(|| "spectrum_smoothing must be calm, balanced or direct".to_string())?;
+        }
         if let Some(quotes) = v.get("quotes") {
             cfg.quotes = crate::quotes::patterns(quotes)?;
         }
@@ -665,6 +673,20 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spectrum_smoothing_defaults_to_calm_and_is_checked() {
+        use nirukit::retro::cava::Smoothing;
+        assert_eq!(
+            Config::check_text("").unwrap().spectrum_smoothing,
+            Smoothing::Calm
+        );
+        let c = Config::check_text("spectrum_smoothing = \"balanced\"").unwrap();
+        assert_eq!(c.spectrum_smoothing, Smoothing::Balanced);
+        let c = Config::check_text("spectrum_smoothing = \"DIRECT\"").unwrap();
+        assert_eq!(c.spectrum_smoothing, Smoothing::Direct);
+        assert!(Config::check_text("spectrum_smoothing = \"jumpy\"").is_err());
+    }
 
     #[test]
     fn scenes_parse_and_shuffle_is_checked() {

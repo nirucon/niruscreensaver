@@ -625,6 +625,7 @@ fn draw_cava_frame(
 /// the spectrum has sound (see `cava::PowerGate`) or a fade runs.
 pub fn run(cfg: config::Config, coverage: core::Coverage) -> Result<()> {
     nirukit::retro::cava::set_source(cfg.spectrum_source);
+    nirukit::retro::cava::set_smoothing(cfg.spectrum_smoothing);
     let mut surface = core::Surface::new("NIRUSCREENSAVER", coverage)?;
     // HiDPI: NIRU_UI_SCALE, ui_scale or Xft.dpi, as every NIRUKIT app.
     let cfg = cfg.scaled(nirukit::look::detect_scale(&surface.c, surface.screen_num));
@@ -840,11 +841,13 @@ pub fn run(cfg: config::Config, coverage: core::Coverage) -> Result<()> {
             deadline = deadline.min(due);
         }
         // Rounded up: waking just before a deadline would spin.
-        let timeout = deadline
-            .saturating_duration_since(Instant::now())
-            .as_micros()
-            .div_ceil(1000)
-            .min(60_000) as i32;
+        let timeout = Duration::from_micros(
+            deadline
+                .saturating_duration_since(Instant::now())
+                .as_nanos()
+                .div_ceil(1000)
+                .clamp(1, 60_000_000) as u64,
+        );
         let [cava_wake, visual_wake] = visual
             .as_ref()
             .map_or([None, None], visual::Visual::wake_fds);
@@ -854,7 +857,7 @@ pub fn run(cfg: config::Config, coverage: core::Coverage) -> Result<()> {
                 cava_wake,
                 visual_wake,
             ],
-            timeout.max(1),
+            timeout,
         );
         if ready[1] || ready[2] {
             if let Some(visual) = visual.as_mut() {
@@ -926,7 +929,7 @@ fn wait_for_release(surface: &core::Surface) -> Result<()> {
                 None,
                 None,
             ],
-            (left.as_millis() as i32).max(1),
+            left.max(Duration::from_millis(1)),
         );
     }
 }
@@ -964,14 +967,28 @@ fn next_redraw_ms(wall_ms: i64, idle: u64, show_after: u32) -> u64 {
 /// Wait on X, the CAVA silence wake-up and the panel's detector/loader
 /// wake-up without periodic polling. Returns which descriptors became
 /// readable.
-fn wait_readable(fds: [Option<std::os::fd::RawFd>; 3], timeout_ms: i32) -> [bool; 3] {
+fn wait_readable(fds: [Option<std::os::fd::RawFd>; 3], timeout: Duration) -> [bool; 3] {
     let mut poll = fds.map(|fd| libc::pollfd {
         fd: fd.unwrap_or(-1),
         events: libc::POLLIN,
         revents: 0,
     });
-    // SAFETY: three valid pollfd values; poll ignores a negative unused fd.
-    let n = unsafe { libc::poll(poll.as_mut_ptr(), poll.len() as libc::nfds_t, timeout_ms) };
+    // To the microsecond: a millisecond timeout would put up to a
+    // millisecond of jitter on the 60 fps spectrum clock.
+    let timeout = libc::timespec {
+        tv_sec: timeout.as_secs().min(86_400) as libc::time_t,
+        tv_nsec: timeout.subsec_nanos() as libc::c_long,
+    };
+    // SAFETY: N valid pollfd values (ppoll ignores a negative unused fd)
+    // and a valid timespec; no signal mask.
+    let n = unsafe {
+        libc::ppoll(
+            poll.as_mut_ptr(),
+            poll.len() as libc::nfds_t,
+            &timeout,
+            std::ptr::null(),
+        )
+    };
     if n <= 0 {
         return [false; 3];
     }

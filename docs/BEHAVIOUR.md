@@ -32,6 +32,27 @@ spectrum. If CAVA is not installed, the clock (and the hostname, with `show_host
 install `cava` to enable the bars. With the default `visual = "auto"` CAVA
 only runs while music plays.
 
+With NIRUAUVI (`spectrum_source = "auto"` and `niruauvi` installed, or
+`"niruauvi"`) the spectrum is painted on an even 60 fps clock of its own
+while music plays, not when a frame arrives. NIRUAUVI's frames carry the
+capture time of their newest sample, and the bars are placed on that audio
+time line: the sound server hands over audio in blocks that do not match
+the frame rate (with a 512-sample quantum every fourth frame has no new
+audio and the next one twice as much), so a picture per arrival moved
+unevenly. The heights are interpolated between the frames around the shown
+moment, a few milliseconds behind the newest sound, then smoothed by
+`spectrum_smoothing`: a light blur with the neighbouring bars, an adaptive
+settle that passes a beat at once but lets the small flicker of the
+analysis drift over a few hundred milliseconds, a 12 ms attack and a
+gravity fall that speeds up the longer a bar falls. `calm` (the default)
+moves less than CAVA did frame to frame and shows a beat about 40 ms after
+it sounds (CAVA about 90 ms); `balanced` keeps more of the music's detail
+and `direct` shows the analysis almost as it is (about 27 ms). The colour
+tiers blend into each other, so a bar at a tier's edge no longer flickers
+between two colours. When nothing moves and no new frame has come, the clock
+stops and only new sound wakes the screensaver, so silence costs no
+repaints.
+
 ## Music detection (`visual = "auto"`)
 
 With `auto`, a small PulseAudio client (PipeWire serves the same API through

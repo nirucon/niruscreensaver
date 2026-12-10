@@ -309,9 +309,14 @@ feature `retro`, and `nirukit::pixfont`), pinned by tag in `Cargo.toml`;
 a fix there reaches both programs.
 `NIRU_CAVA_TRACE=/path/to/file` appends one line per spectrum frame (the
 milliseconds since start, `L`ive, `S`ilent or display `O`ff, the sequence
-number of the CAVA frame shown, how many milliseconds ago it arrived, and the
-48 bar heights) for measuring motion and frame pacing: a repeated or jumping
-sequence number is a repeated or skipped frame. It records nothing else.
+number of the CAVA or NIRUAUVI frame shown, how many milliseconds ago it
+arrived, and the 48 bar heights) for measuring motion and frame pacing: with
+CAVA a repeated or jumping sequence number is a repeated or skipped frame.
+The first line, `# monotonic_ns N`, is the CLOCK_MONOTONIC time of the
+trace's zero, to line the trace up with a test signal. It records nothing
+else. Measure the motion, not only the pacing: the mean second difference of
+the bar heights from frame to frame (jerk) showed what even frame intervals
+and a low latency did not.
 
 ## Status, disclaimer and how it's made
 

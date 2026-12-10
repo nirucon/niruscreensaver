@@ -216,8 +216,10 @@ pub fn run(
             .div_ceil(1000)
             .min(60_000) as i32;
         let [a, b] = show.wake_fds();
-        let ready =
-            crate::wait_readable([Some(surface.c.stream().as_raw_fd()), a, b], timeout.max(1));
+        let ready = crate::wait_readable(
+            [Some(surface.c.stream().as_raw_fd()), a, b],
+            Duration::from_millis(timeout.max(1) as u64),
+        );
         if ready[1] || ready[2] {
             show.woke([ready[1], ready[2]]);
         }
