@@ -355,6 +355,29 @@ xdotool key space; wait_gone
 [ "$(ipcs -m | grep -c "$(id -un)" || :)" -le "$shm_before" ] || { ipcs -m; echo "FAIL c64 left shared memory"; exit 1; }
 rm "$XDG_CONFIG_HOME/niruui/screensaver.toml"
 
+# hifi and board without a sound server rest after their first frame (no
+# CPU), noir runs its film within a budget; a key ends each.
+for scene in hifi board noir; do
+  printf 'scene = "%s"\n' "$scene" > "$XDG_CONFIG_HOME/niruui/screensaver.toml"
+  # The board's clock flips at a new minute: measure away from one.
+  while [ "$(date +%S | sed 's/^0//')" -ge 50 ]; do sleep 1; done
+  PULSE_SERVER=unix:$TEST/no-server "$BIN" > "$TEST/saver-$scene.log" 2>&1 & SAVER=$!
+  sleep 3
+  kill -0 "$SAVER" || { cat "$TEST/saver-$scene.log"; echo "FAIL $scene ended"; exit 1; }
+  before=$(awk '{print $14+$15}' "/proc/$SAVER/stat")
+  sleep 4
+  after=$(awk '{print $14+$15}' "/proc/$SAVER/stat")
+  scene_cpu=$(( (after - before) * 100 / $(getconf CLK_TCK) / 4 ))
+  printf '%s: %s%% of a core\n' "$scene" "$scene_cpu"
+  if [ "$scene" = noir ]; then
+    [ "$scene_cpu" -lt 40 ] || { echo "FAIL noir used $scene_cpu% of a core"; exit 1; }
+  else
+    [ "$((after - before))" -le 1 ] || { echo "FAIL $scene used CPU at rest"; exit 1; }
+  fi
+  xdotool key space; wait_gone
+done
+rm "$XDG_CONFIG_HOME/niruui/screensaver.toml"
+
 # A second saver cannot claim success when the first already owns the grabs.
 "$BIN" > "$TEST/saver-first.log" 2>&1 & SAVER=$!
 ready "$TEST/saver-first.log"
@@ -366,4 +389,4 @@ grep -q 'cannot grab' "$TEST/saver-second.log" || { cat "$TEST/saver-second.log"
 kill "$SAVER" 2>/dev/null || true
 wait "$SAVER" 2>/dev/null || true
 SAVER=
-printf 'PASS: input, mouse, resize coverage, opacity hint, swallowed dismissal input, motion, CAVA silence pause, media follower, demo and c64 scenes and failed-grab handling\n'
+printf 'PASS: input, mouse, resize coverage, opacity hint, swallowed dismissal input, motion, CAVA silence pause, media follower, demo, c64, hifi, board and noir scenes and failed-grab handling\n'

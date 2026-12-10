@@ -20,8 +20,8 @@ NIRULOCK's job.
 
 ## Features
 
-- Ten scenes: `clock` (default), `photos`, `dark`, `dark-sid`, `ascii`,
-  `ascii-sid`, `demo`, `c64`, `c64-sid` and `shuffle`, chosen in `screensaver.toml`, with `niruscreensaver --set scene
+- Thirteen scenes: `clock` (default), `photos`, `dark`, `dark-sid`, `ascii`,
+  `ascii-sid`, `demo`, `c64`, `c64-sid`, `hifi`, `board`, `noir` and `shuffle`, chosen in `screensaver.toml`, with `niruscreensaver --set scene
   NAME` or in the launcher (NIRUX Settings, then Screensaver).
 - Five clock layouts: `cava` (default), `minimal`, `terminal`, `runic` and `corner`.
 - `visual = "auto"`: the CAVA spectrum only while music plays, otherwise a
@@ -112,6 +112,9 @@ saver stays above the bars and every other window. Any key or click dismisses it
 | `demo` | A realtime demoscene demo by NIRUDEMO on each screen, silent. Without NIRUDEMO the screen shows `dark` |
 | `c64` | NIRUX as a Commodore 64 demo on each screen, silent: a short BASIC boot with loading stripes, then three parts in a loop (a bouncing NIRUX logo over raster bars with a DYCP scroller that carries the time, a dot sphere among Lissajous balls under the runes for NIRUX, and Yggdrasil before a character plasma), in the sixteen C64 colours picked by the theme |
 | `c64-sid` | As `c64`, with the music like `dark-sid`, the tune in the upper border and the effects pulsing on the beat |
+| `hifi` | A 1970s hi-fi rack (shared with NIRULOCK's `hifi` layout): two VU needles follow the left and right channel from NIRUAUVI with real meter ballistics, PEAK lamps light on loud peaks and the cassette's reels turn while music plays; still in silence, the needles rest without NIRUAUVI; the clock below |
+| `board` | A split-flap departure board (NIRULOCK's `board`): the date and clock, NOW PLAYING, NEXT (the next meeting from NIRUBAR's calendars) and a quote, the letters falling in a short cascade when a row changes; private like the lock's: NIRULOCK's `[board] show_details` decides whether titles show; silent |
+| `noir` | A 1940s film noir room in black and white (NIRULOCK's `noir`): rain runs down the window, the blinds throw their stripes, a passing car's lights sweep across now and then, a quote is typed out on the wall, film grain and a vignette; the clock below; silent |
 | `shuffle` | One of the scenes in `shuffle` (default `clock`, `photos` and `dark`; `demo` and the others can be added), a new pick every time |
 
 `photos` reads PNG and JPEG files two folder levels deep. When a picture
@@ -219,7 +222,7 @@ Settings live in `~/.config/niruui/screensaver.toml` (XDG respected); see
 in `~/.config/niruwm/config.toml`; `[palette]` overrides affect content only.
 
 ```toml
-scene = "clock"                 # clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, shuffle
+scene = "clock"                 # clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir, shuffle
 shuffle = ["clock", "photos", "dark"]
 photos_folder = "~/Pictures/Wallpapers/NIRU"
 photos_seconds = 20             # 5 to 3600

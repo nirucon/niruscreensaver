@@ -150,6 +150,21 @@ over a whole loop: about 1.8 % of one core for the saver (2 % in the busiest
 part), 5 % for the X server's scaling (software in Xvfb, a GPU does it on
 real hardware), 55 wakeups a second and 5.5 MB resident.
 
+## The hifi, board and noir scenes
+
+They are NIRULOCK's layouts of the same names, drawn by
+`nirukit::retro::{hifi, board, noir}` (see NIRULOCK's BEHAVIOUR.md for the
+meter ballistics, the flaps and the film); `src/scenes/vintage.rs` places
+them on each screen with the clock (hifi, noir) or the board's own clock
+row. The rack and the board draw at 60 fps only while something moves and
+otherwise sleep until the minute changes or a helper wakes them (audio
+detector, NIRUAUVI's first sound, quotes, calendar, media follower); the
+film runs at 24 fps. The scenes are always silent: no flap sound, no rain.
+The board shows NOW PLAYING and NEXT (no away time) and takes its privacy
+from NIRULOCK's `[board] show_details` in `lock.toml` (default `false`:
+generic words and times only). With the display off nothing is drawn;
+`[motion] reduced` and the battery saver show still scenes.
+
 ## Shared code
 
 The CAVA, audio detector, panel, quotes, palette, text renderer and

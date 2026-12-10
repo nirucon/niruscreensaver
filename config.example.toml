@@ -25,6 +25,14 @@
 #               scroller, a dot sphere with Lissajous balls and runes, and
 #               Yggdrasil before a plasma; C64 colours picked by the theme
 #   "c64-sid"   as c64, with the music like dark-sid, effects on the beat
+#   "hifi"      a 1970s hi-fi rack: VU needles follow the left and right
+#               channel from NIRUAUVI, the cassette's reels turn while music
+#               plays; still in silence; silent itself
+#   "board"     a split-flap departure board: date, clock, now playing, the
+#               next meeting and a quote; titles only with NIRULOCK's
+#               [board] show_details = true (lock.toml); silent
+#   "noir"      a 1940s film noir room in black and white: rain on the
+#               window, the blinds' stripes, a quote typed on the wall; silent
 #   "shuffle"   one of the scenes in `shuffle`, a new pick every time
 scene = "clock"
 shuffle = ["clock", "photos", "dark"]

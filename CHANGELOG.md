@@ -3,6 +3,23 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.25.0 (2026-12-10)
+
+- **Three new scenes**, shared with NIRULOCK 0.42.0's layouts through
+  NIRUKIT 0.10.0:
+  - `hifi`: a 1970s hi-fi rack whose VU needles follow the left and right
+    channel from NIRUAUVI with real meter ballistics, with PEAK lamps and a
+    cassette whose reels turn while music plays. Still in silence.
+  - `board`: a split-flap departure board with the date, clock, now playing,
+    the next meeting from NIRUBAR's calendars and a quote, falling in a
+    short cascade when a row changes. Private by default: NIRULOCK's
+    `[board] show_details` decides whether titles show.
+  - `noir`: a 1940s film noir room in black and white with rain on the
+    window, the blinds' stripes, a passing car's lights and a typed quote.
+- All three are silent, may be listed in `shuffle`, and stay (still) under
+  the battery saver.
+- NIRUKIT 0.10.0.
+
 ## 0.24.0 (2026-12-10)
 
 - **The NIRUAUVI spectrum is as smooth as CAVA's was, with less delay.**

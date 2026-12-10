@@ -1062,10 +1062,17 @@ fn main() {
                 };
                 // Frugal mode (on battery), only with `battery_saver = true`:
                 // the dark scene, kept still (the line moves once a minute),
-                // without music. By default the chosen scene runs on battery
+                // without music; `hifi`, `board` and `noir` stay but keep
+                // still. By default the chosen scene runs on battery
                 // as on the charger. A preview shows what was asked for.
                 if arg.is_empty() && cfg.battery_saver && core::frugal_on() {
-                    cfg.scene = config::Scene::Dark;
+                    // hifi, board and noir stay, kept still.
+                    if !matches!(
+                        cfg.scene,
+                        config::Scene::Hifi | config::Scene::Board | config::Scene::Noir
+                    ) {
+                        cfg.scene = config::Scene::Dark;
+                    }
                     cfg.reduced_motion = true;
                 }
                 if let Some(name) = args.get(1).filter(|_| arg == "--preview") {

@@ -1,6 +1,7 @@
 //! The scenes besides the clock: `photos`, `dark`, `dark-sid`, `ascii` and
-//! `ascii-sid` (the last two in [`ascii`]), `demo` (in [`demo`]), and `c64`
-//! and `c64-sid` (in [`c64`]).
+//! `ascii-sid` (the last two in [`ascii`]), `demo` (in [`demo`]), `c64`
+//! and `c64-sid` (in [`c64`]), and `hifi`, `board` and `noir` (in
+//! [`vintage`]).
 //!
 //! They share the clock's window, grabs, monitors and dismissal (any key or
 //! click, the swallowed release, `dismiss_on_motion`) and its power rule:
@@ -37,6 +38,7 @@ use x11rb::protocol::Event;
 mod ascii;
 mod c64;
 mod demo;
+mod vintage;
 
 /// The line the dark scenes show.
 pub const DARK_LINE: &str = "NIRUX - A MINIMAL X11 DESKTOP";
@@ -116,6 +118,9 @@ pub fn run(
             scene == Scene::AsciiSid,
         )),
         Scene::Demo => Box::new(demo::Demo::new(&cfg, &text, &surface)?),
+        Scene::Hifi | Scene::Board | Scene::Noir => {
+            Box::new(vintage::Vintage::new(&cfg, &text, &surface, scene))
+        }
         Scene::C64 | Scene::C64Sid => {
             let sid = scene == Scene::C64Sid;
             match c64::C64::new(&cfg, &surface, sid) {
@@ -210,16 +215,17 @@ pub fn run(
         for due in [show.deadline(), power.deadline()].into_iter().flatten() {
             deadline = deadline.min(due);
         }
-        let timeout = deadline
-            .saturating_duration_since(Instant::now())
-            .as_micros()
-            .div_ceil(1000)
-            .min(60_000) as i32;
-        let [a, b] = show.wake_fds();
-        let ready = crate::wait_readable(
-            [Some(surface.c.stream().as_raw_fd()), a, b],
-            Duration::from_millis(timeout.max(1) as u64),
+        // To the microsecond, rounded up: a 60 fps scene keeps an even
+        // clock, and waking just before a deadline would spin once.
+        let timeout = Duration::from_micros(
+            deadline
+                .saturating_duration_since(Instant::now())
+                .as_nanos()
+                .div_ceil(1000)
+                .clamp(1, 60_000_000) as u64,
         );
+        let [a, b] = show.wake_fds();
+        let ready = crate::wait_readable([Some(surface.c.stream().as_raw_fd()), a, b], timeout);
         if ready[1] || ready[2] {
             show.woke([ready[1], ready[2]]);
         }

@@ -60,12 +60,18 @@ pub enum Scene {
     /// NIRUX as a C64 demo, see `crate::scenes::c64`.
     C64,
     C64Sid,
+    /// A 1970s hi-fi rack, see `crate::scenes::vintage`.
+    Hifi,
+    /// A split-flap board, see `crate::scenes::vintage`.
+    Board,
+    /// A 1940s film noir room, see `crate::scenes::vintage`.
+    Noir,
     Shuffle,
 }
 
 impl Scene {
     /// Every scene, in the order the picker lists them.
-    pub const ALL: [Scene; 10] = [
+    pub const ALL: [Scene; 13] = [
         Scene::Clock,
         Scene::Photos,
         Scene::Dark,
@@ -75,6 +81,9 @@ impl Scene {
         Scene::Demo,
         Scene::C64,
         Scene::C64Sid,
+        Scene::Hifi,
+        Scene::Board,
+        Scene::Noir,
         Scene::Shuffle,
     ];
 
@@ -89,6 +98,9 @@ impl Scene {
             "demo" => Some(Self::Demo),
             "c64" => Some(Self::C64),
             "c64-sid" => Some(Self::C64Sid),
+            "hifi" => Some(Self::Hifi),
+            "board" => Some(Self::Board),
+            "noir" => Some(Self::Noir),
             "shuffle" => Some(Self::Shuffle),
             _ => None,
         }
@@ -105,6 +117,9 @@ impl Scene {
             Self::Demo => "demo",
             Self::C64 => "c64",
             Self::C64Sid => "c64-sid",
+            Self::Hifi => "hifi",
+            Self::Board => "board",
+            Self::Noir => "noir",
             Self::Shuffle => "shuffle",
         }
     }
@@ -126,6 +141,9 @@ impl Scene {
             Self::C64Sid => {
                 "As c64, with the NIRUX music (or the [pause_music] folder) and effects on the beat"
             }
+            Self::Hifi => "A 1970s hi-fi rack: VU needles on NIRUAUVI's levels, a cassette that turns with the music",
+            Self::Board => "A split-flap board: away since, now playing, next meeting, a quote; private by default",
+            Self::Noir => "A 1940s film noir room: rain on the window, blinds, a typed quote, the clock; silent",
             Self::Shuffle => "Another scene from the shuffle list every time",
         }
     }
@@ -725,13 +743,13 @@ mod tests {
             .to_string();
         assert_eq!(
             e,
-            "shuffle lists clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64 or c64-sid"
+            "shuffle lists clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board or noir"
         );
         let e = Config::check_text("scene = \"aurora\"")
             .unwrap_err()
             .to_string();
         assert!(
-            e.ends_with("ascii-sid, demo, c64, c64-sid or shuffle"),
+            e.ends_with("ascii-sid, demo, c64, c64-sid, hifi, board, noir or shuffle"),
             "{e}"
         );
         assert!(Scene::Demo.description().contains("NIRUDEMO"));
@@ -865,6 +883,24 @@ mod tests {
         assert_eq!(p.focus, 0x040506);
         assert_eq!(p.background, 0x000000);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn hifi_board_and_noir_are_scenes() {
+        for (name, scene) in [
+            ("hifi", Scene::Hifi),
+            ("Board", Scene::Board),
+            (" noir ", Scene::Noir),
+        ] {
+            assert_eq!(Scene::parse(name), Some(scene));
+            assert_eq!(Scene::parse(scene.as_str()), Some(scene));
+            assert!(Scene::ALL.contains(&scene));
+            assert!(!DEFAULT_SHUFFLE.contains(&scene));
+            assert!(!scene.description().is_empty());
+        }
+        let c = Config::check_text("scene = \"board\"\nshuffle = [\"hifi\", \"noir\"]").unwrap();
+        assert_eq!(c.scene, Scene::Board);
+        assert_eq!(c.shuffle, vec![Scene::Hifi, Scene::Noir]);
     }
 
     #[test]
