@@ -76,7 +76,8 @@ run_case() { # NAME GEOMETRY FONT_SIZE
   xrefresh
   # The typing takes about seven seconds; then only the cursor blinks for
   # a minute.
-  sleep 8
+  # Wait well past that: a slow CI runner types late.
+  sleep 14
   shots "$T/$1.typed" 6
   xrefresh
   sleep 0.5
@@ -101,6 +102,12 @@ if ink < 5000:
 if any(a == b for a in typed for b in whole):
     sys.exit(0)
 best = min(sum(1 for i in range(0, len(a), 4) if a[i:i + 4] != b[i:i + 4]) for a in typed[:2] for b in whole[:2])
+width = struct.unpack(">I", open(sorted(glob.glob(sys.argv[1] + ".typed.*.xwd"))[0], "rb").read()[16:20])[0]
+diff = [i // 4 for i in range(0, len(typed[0]), 4) if typed[0][i:i + 4] != whole[0][i:i + 4]]
+if diff:
+    xs = [d % width for d in diff]
+    ys = [d // width for d in diff]
+    print(f"first pair differs in x {min(xs)}..{max(xs)}, y {min(ys)}..{max(ys)}")
 print(f"no typed capture matches a redrawn one ({best} pixels differ at least)")
 sys.exit(1)
 P
