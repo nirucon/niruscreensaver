@@ -384,7 +384,10 @@ impl Ascii {
         Ok(())
     }
 
-    /// Draw typed cell `index` on every monitor.
+    /// Type cell `index` on every monitor: clear its cell (the cursor) and
+    /// draw its row again whole up to it, exactly as a redraw does. Drawing
+    /// only the new character left a neighbour's ink that reaches into the
+    /// next cell (DejaVu Sans Mono) different from a redraw.
     fn draw(&mut self, s: &Surface, index: usize, present: bool) -> Result<()> {
         let bg = self.cfg.palette.background;
         self.fill(s, index, bg, false)?;
@@ -395,25 +398,31 @@ impl Ascii {
         for screen in &mut self.screens {
             let cell = screen.cell(index);
             let (ox, oy) = screen.origin;
-            let renderer = if kind == 0 {
-                &mut screen.banner
+            let (x, y, _, h) = screen.rect(&cell);
+            let (renderer, text) = if kind == 0 {
+                (&mut screen.banner, BANNER[cell.row])
             } else {
-                &mut screen.line
+                (&mut screen.line, TAGLINE)
             };
+            let typed: String = text.chars().take(cell.col + 1).collect();
             renderer.draw_left(
                 &s.c,
                 s.gc,
                 s.back,
                 s.depth,
-                clamp(ox + cell.x),
+                clamp(ox + cell.start),
                 clamp(oy + cell.y),
-                &cell.ch.to_string(),
+                &typed,
                 fg,
                 bg,
             )?;
             if present {
-                let (x, y, w, h) = screen.rect(&cell);
-                s.present_rect(x, y, w, h)?;
+                // The row up to the new cell, and a cell past it for ink
+                // that reaches beyond.
+                let left = clamp(ox + cell.start);
+                let right = i32::from(x) + 2 * cell.w;
+                let w = (right - i32::from(left)).clamp(1, i32::from(u16::MAX)) as u16;
+                s.present_rect(left, y, w, h)?;
             }
         }
         Ok(())
