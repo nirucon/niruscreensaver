@@ -60,7 +60,14 @@ struct Cell {
     ch: char,
     /// 0 is the banner, 1 the line under it.
     row_kind: u8,
+    /// The pen, and the distance to the next character's pen.
     x: i32,
+    w: i32,
+    /// The banner row (0 for the line) and the column in it, and where
+    /// that row's pen starts: a redraw draws each row whole from there.
+    row: usize,
+    col: usize,
+    start: i32,
     /// The baseline.
     y: i32,
 }
@@ -75,32 +82,45 @@ enum Phase {
 
 /// The cells of the banner and the line, in typing order (spaces left out),
 /// the place of the cursor once everything is typed, the text's width and
-/// the line's baseline, for a banner font `adv` pixels per character and
-/// `lh` pixels per row and a line font `adv2` per character. The line is
-/// centred under the banner.
+/// the line's baseline. `banner` has, per banner row, the pen before each
+/// column and one past the row's end (as `TextRenderer::pen_offsets` gives
+/// them), `line` the same for the line under it with one space after it;
+/// `lh` is the banner's row height. The line is centred under the banner.
+///
+/// Cells sit on the renderer's own pens, the pixels a whole row drawn with
+/// `draw_left` lands on, so the banner matches NIRULOCK's to the pixel; a
+/// column times one character's advance drifts along a long row.
 fn layout(
-    adv: f32,
+    banner: &[Vec<i32>],
     ascent: i32,
     lh: i32,
-    adv2: f32,
+    line: &[i32],
     ascent2: i32,
     gap: i32,
 ) -> (Vec<Cell>, Cell, i32, i32) {
+    let columns = BANNER[0].chars().count();
+    let at = |pens: &[i32], i: usize| pens.get(i).copied().unwrap_or(0);
     let mut cells = Vec::new();
-    let banner_w = (BANNER[0].chars().count() as f32 * adv).round() as i32;
-    for (row, line) in BANNER.iter().enumerate() {
-        for (col, ch) in line.chars().enumerate() {
+    let banner_w = banner.iter().map(|p| at(p, columns)).max().unwrap_or(0);
+    for (row, text) in BANNER.iter().enumerate() {
+        let pens = banner.get(row).map_or(&[][..], Vec::as_slice);
+        for (col, ch) in text.chars().enumerate() {
             if ch != ' ' {
                 cells.push(Cell {
                     ch,
                     row_kind: 0,
-                    x: (col as f32 * adv).round() as i32,
+                    x: at(pens, col),
+                    w: (at(pens, col + 1) - at(pens, col)).max(1),
+                    row,
+                    col,
+                    start: 0,
                     y: row as i32 * lh + ascent,
                 });
             }
         }
     }
-    let line_w = (TAGLINE.chars().count() as f32 * adv2).round() as i32;
+    let len = TAGLINE.chars().count();
+    let line_w = at(line, len);
     let left = (banner_w - line_w) / 2;
     let base = BANNER.len() as i32 * lh + gap + ascent2;
     for (col, ch) in TAGLINE.chars().enumerate() {
@@ -108,19 +128,28 @@ fn layout(
             cells.push(Cell {
                 ch,
                 row_kind: 1,
-                x: left + (col as f32 * adv2).round() as i32,
+                x: left + at(line, col),
+                w: (at(line, col + 1) - at(line, col)).max(1),
+                row: 0,
+                col,
+                start: left,
                 y: base,
             });
         }
     }
     // One space after the line, where a terminal's cursor would wait.
+    let space = (at(line, len + 1) - line_w).max(1);
     let end = Cell {
         ch: ' ',
         row_kind: 1,
-        x: left + line_w + (adv2 * 0.5).round() as i32,
+        x: left + line_w + space,
+        w: space,
+        row: 0,
+        col: len + 1,
+        start: left,
         y: base,
     };
-    (cells, end, banner_w.max(end.x + adv2.ceil() as i32), base)
+    (cells, end, banner_w.max(end.x + end.w), base)
 }
 
 /// The banner size for a monitor `width` pixels wide: `SHARE` of it, given
@@ -166,8 +195,6 @@ struct Screen {
     line: TextRenderer,
     cells: Vec<Cell>,
     end: Cell,
-    /// Pixels per character, banner and line.
-    adv: (f32, f32),
     /// Width and height of the banner and the line together.
     text: (i32, i32),
     /// The text's top left, window coordinates.
@@ -179,14 +206,14 @@ impl Screen {
         let size = banner_size(area.width);
         let banner = base.at_size(size);
         let line = base.at_size((size * 1.1).max(font_size * 0.9));
-        let adv = f32::from(banner.width(&"#".repeat(100))) / 100.0;
-        let adv2 = f32::from(line.width(&"A".repeat(100))) / 100.0;
+        let rows: Vec<Vec<i32>> = BANNER.iter().map(|r| banner.pen_offsets(r)).collect();
+        let line_pens = line.pen_offsets(&format!("{TAGLINE} "));
         let lh = i32::from(banner.ascent() + banner.descent());
         let (cells, end, width, line_base) = layout(
-            adv,
+            &rows,
             i32::from(banner.ascent()),
             lh,
-            adv2,
+            &line_pens,
             i32::from(line.ascent()),
             i32::from(line.line_height()),
         );
@@ -197,7 +224,6 @@ impl Screen {
             line,
             cells,
             end,
-            adv: (adv, adv2),
             text: (width, height),
             origin: (i32::from(area.x), i32::from(area.y)),
         }
@@ -222,17 +248,17 @@ impl Screen {
 
     /// The rectangle a cell covers, window coordinates.
     fn rect(&self, cell: &Cell) -> (i16, i16, u16, u16) {
-        let (r, adv) = if cell.row_kind == 0 {
-            (&self.banner, self.adv.0)
+        let r = if cell.row_kind == 0 {
+            &self.banner
         } else {
-            (&self.line, self.adv.1)
+            &self.line
         };
         let top = cell.y - i32::from(r.ascent());
         let h = i32::from(r.ascent() + r.descent());
         (
             clamp(self.origin.0 + cell.x),
             clamp(self.origin.1 + top),
-            adv.ceil().max(1.0) as u16,
+            cell.w.clamp(1, i32::from(u16::MAX)) as u16,
             h.clamp(1, i32::from(u16::MAX)) as u16,
         )
     }
@@ -393,6 +419,46 @@ impl Ascii {
         Ok(())
     }
 
+    /// Everything typed so far, each row drawn whole up to its last typed
+    /// character (into a cleared picture). It lands on the same pixels as
+    /// typing the cells one by one: both use the renderer's pens.
+    fn draw_typed(&mut self, s: &Surface) -> Result<()> {
+        let bg = self.cfg.palette.background;
+        let shown = self.shown.min(self.cells_len());
+        let colours = (self.colour(0), self.colour(1));
+        for screen in &mut self.screens {
+            // The last typed cell of each row, in typing order.
+            let mut last: Vec<Cell> = Vec::new();
+            for cell in screen.cells.iter().take(shown) {
+                match last.last_mut() {
+                    Some(l) if l.row_kind == cell.row_kind && l.row == cell.row => *l = *cell,
+                    _ => last.push(*cell),
+                }
+            }
+            let (ox, oy) = screen.origin;
+            for cell in last {
+                let (renderer, text, fg) = if cell.row_kind == 0 {
+                    (&mut screen.banner, BANNER[cell.row], colours.0)
+                } else {
+                    (&mut screen.line, TAGLINE, colours.1)
+                };
+                let typed: String = text.chars().take(cell.col + 1).collect();
+                renderer.draw_left(
+                    &s.c,
+                    s.gc,
+                    s.back,
+                    s.depth,
+                    clamp(ox + cell.start),
+                    clamp(oy + cell.y),
+                    &typed,
+                    fg,
+                    bg,
+                )?;
+            }
+        }
+        Ok(())
+    }
+
     /// The cursor sits on the next cell to type, or one space after the
     /// line; there is never a typed character under it.
     fn draw_cursor(&self, s: &Surface, on: bool, present: bool) -> Result<()> {
@@ -488,9 +554,7 @@ impl Show for Ascii {
         }
         s.clear(self.cfg.palette.background)?;
         if self.phase != Phase::Gap {
-            for i in 0..self.shown.min(self.cells_len()) {
-                self.draw(s, i, false)?;
-            }
+            self.draw_typed(s)?;
             self.draw_cursor(s, self.cursor_on, false)?;
             self.draw_tune(s, false)?;
         }
@@ -653,7 +717,14 @@ mod tests {
 
     #[test]
     fn cells_skip_spaces_and_type_the_banner_before_the_line() {
-        let (cells, end, width, base) = layout(10.0, 12, 16, 12.0, 14, 20);
+        // Pens as a renderer gives them for a fractional advance: rounded
+        // per character, never a column times a rounded advance.
+        let pens = |n: usize, adv: f32| -> Vec<i32> {
+            (0..=n).map(|i| (i as f32 * adv).round() as i32).collect()
+        };
+        let rows: Vec<Vec<i32>> = BANNER.iter().map(|_| pens(44, 10.4)).collect();
+        let line = pens(TAGLINE.len() + 1, 12.3);
+        let (cells, end, width, base) = layout(&rows, 12, 16, &line, 14, 20);
         let hashes: usize = BANNER.iter().map(|r| r.matches('#').count()).sum();
         let letters = TAGLINE.chars().filter(|c| *c != ' ').count();
         assert_eq!(cells.len(), hashes + letters);
@@ -667,9 +738,14 @@ mod tests {
         assert!(end.x > cells.last().unwrap().x);
         assert!(width >= end.x);
         // The line is centred under the banner.
-        let banner_w = (BANNER[0].len() as f32 * 10.0).round() as i32;
-        let line_w = (TAGLINE.len() as f32 * 12.0).round() as i32;
+        let banner_w = (BANNER[0].len() as f32 * 10.4).round() as i32;
+        let line_w = (TAGLINE.len() as f32 * 12.3).round() as i32;
         assert_eq!(cells[hashes].x, (banner_w - line_w) / 2);
+        // Every cell is on its pen: the last `#` of the first row (column
+        // 43) at round(43 * 10.4), not 43 * 11.
+        let last_of_row0 = cells[BANNER[0].matches('#').count() - 1];
+        assert_eq!(last_of_row0.x, (43.0f32 * 10.4).round() as i32);
+        assert_eq!(last_of_row0.w, rows[0][44] - rows[0][43]);
     }
 
     #[test]

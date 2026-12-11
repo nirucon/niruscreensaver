@@ -3,6 +3,20 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.25.2 (2026-12-11)
+
+- **The ascii scene's banner sits on the same pixels as NIRULOCK's.** Each
+  character is placed with NIRUKIT 0.10.1's pen positions (the pixels a
+  whole row drawn at once lands on), not its column times an average
+  advance, and a redraw (an exposure, a new tune) now draws each typed row
+  whole, as the lock screen does. The cursor and the copied cells follow
+  the same positions.
+- `tests/ascii-repaint.sh` (CI): in a private Xvfb, at 1920x1080 with font
+  size 22 and at 1366x768 with font size 13.7, the screen after the typing
+  (with a redraw in the middle of it) must be pixel-identical to the screen
+  after a full redraw.
+- NIRUKIT 0.10.1.
+
 ## 0.25.1 (2026-12-10)
 
 - **Bad values in screensaver.toml are named, and only they fall back.**
