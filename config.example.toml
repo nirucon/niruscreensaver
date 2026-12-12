@@ -85,6 +85,12 @@ show_media = true
 # ornament; the saver never draws missing-glyph boxes.
 # rune_font_path = "/usr/share/fonts/truetype/noto/NotoSansRunic-Regular.ttf"
 
+# The runic layout carves a Hávamál stanza (the havamal-* collections and
+# ~/.config/niru/quotes.txt) in Nirufont Elderfuthark Carved over its Latin
+# text, a new one every five minutes. Without that font the stanza shows as
+# plain text. false: the old layout with only the ornamental rune row.
+quote_runes = true
+
 idle_minutes = 10
 lock_after_minutes = 5
 dpms_off_minutes = 0

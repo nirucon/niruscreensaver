@@ -166,6 +166,10 @@ pub struct Config {
     pub photos_seconds: u32,
     pub font_path: Option<String>,
     pub rune_font_path: Option<String>,
+    /// The `runic` layout carves a Hávamál stanza in Nirufont Elderfuthark
+    /// Carved over its Latin text (plain text without that font). On by
+    /// default; false keeps the rune row ornament.
+    pub quote_runes: bool,
     pub font_size: f32,
     pub layout: Layout,
     /// Draw the CAVA spectrum in the `cava` layout.
@@ -390,6 +394,7 @@ impl Default for Config {
             photos_seconds: 20,
             font_path: None,
             rune_font_path: None,
+            quote_runes: true,
             font_size: 22.0,
             layout: Layout::Cava,
             visualizer: true,
@@ -467,6 +472,7 @@ const KNOWN_KEYS: &[&str] = &[
     "spectrum_smoothing",
     "quotes",
     "rune_font_path",
+    "quote_runes",
     "clock_size",
     "idle_minutes",
     "lock_after_minutes",
@@ -746,6 +752,9 @@ impl Config {
         if let Some(t) = check.string(v, "rune_font_path") {
             cfg.rune_font_path = Some(t.to_string());
         }
+        if let Some(enabled) = check.boolean(v, "quote_runes") {
+            cfg.quote_runes = enabled;
+        }
         if let Some(x) = v.get("clock_size") {
             match number(x).filter(|n| (8.0..=800.0).contains(n)) {
                 Some(n) => cfg.clock_size = n as f32,
@@ -847,7 +856,7 @@ impl Config {
 
     pub fn describe(&self) -> String {
         format!(
-            "config: {}\nidle after: {} min\nlock {} min later\ndisplay off: {} min after locking\nlegacy lock_timeout_minutes: {} (ignored)\naway text after: {} s\nclock size: {}\nfont: {}\nlayout: {}\nvisualizer: {}\nvisual: {}\nquotes: {}\nrune font: {}\ndismiss on motion: {}\nshow media: {}\nreduced motion: {}\nshow hostname: {}\nbattery saver: {}\nscene: {}\nshuffle: {}\nphotos folder: {}\nphotos seconds: {}",
+            "config: {}\nidle after: {} min\nlock {} min later\ndisplay off: {} min after locking\nlegacy lock_timeout_minutes: {} (ignored)\naway text after: {} s\nclock size: {}\nfont: {}\nlayout: {}\nvisualizer: {}\nvisual: {}\nquotes: {}\nrune font: {}\nquote runes: {}\ndismiss on motion: {}\nshow media: {}\nreduced motion: {}\nshow hostname: {}\nbattery saver: {}\nscene: {}\nshuffle: {}\nphotos folder: {}\nphotos seconds: {}",
             config_file().display(),
             self.idle_minutes,
             self.lock_after_minutes,
@@ -865,6 +874,7 @@ impl Config {
             self.visual.as_str(),
             self.quotes.join(", "),
             self.rune_font_path.as_deref().unwrap_or("auto"),
+            if self.quote_runes { "on" } else { "off" },
             if self.dismiss_on_motion { "on" } else { "off" },
             if self.show_media { "on" } else { "off" },
             if self.reduced_motion { "on" } else { "off" },
@@ -1123,6 +1133,13 @@ mod tests {
         assert!(!Config::default().show_hostname);
         let v: toml::Value = "show_hostname = true".parse().unwrap();
         assert!(Config::from_value(&v).unwrap().show_hostname);
+    }
+
+    #[test]
+    fn quote_runes_is_on_unless_turned_off() {
+        assert!(Config::default().quote_runes);
+        let v: toml::Value = "quote_runes = false".parse().unwrap();
+        assert!(!Config::from_value(&v).unwrap().quote_runes);
     }
 
     fn report(text: &str) -> (Config, Report) {

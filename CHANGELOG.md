@@ -3,6 +3,31 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.26.0 (2026-12-12)
+
+Nirufont is the screensaver's font, with the old fonts as fallback. Built on
+NIRUKIT 0.11.0.
+
+- **Nirufont.** The clock and text use Nirufont Mono when it is installed
+  (NIRUKIT 0.11.0 puts it first in the suite's monospace pattern), else
+  JetBrains Mono or DejaVu Sans Mono as before. The `cava` layout's quotes
+  use Nirufont Sans. A `font_path` you set still wins, for the quotes too.
+- **Hávamál in runes.** In the `clock` scene's `runic` layout a Hávamál
+  stanza is carved in Nirufont Elderfuthark Carved, each line over the
+  Latin line it spells, with the source below; a new stanza every five
+  minutes of idle time, only stanzas that fit the screen. The stanzas are
+  the `havamal-*` collections and `~/.config/niru/quotes.txt`. The clock
+  moves down to make room. Without Nirufont Elderfuthark the stanza is
+  plain Latin text and the old rune row stays when another runic font is
+  installed. New key `quote_runes` (default true); false keeps the old
+  runic layout. The ornament row now prefers Nirufont Elderfuthark Carved
+  over Noto Sans Runic.
+- The transliteration is NIRULOCK's (`src/runes.rs`, shared verbatim,
+  `tests/twin-drift.sh` compares the two): the 24 Elder Futhark runes, Å Ä Ö
+  and the Old Norse letters included, documented in the README.
+- The tune line's note is Nirufont's `music-note` icon when the font has
+  it, else `♪`, else none, as before.
+
 ## 0.25.2 (2026-12-11)
 
 - **The ascii scene's banner sits on the same pixels as NIRULOCK's.** Each

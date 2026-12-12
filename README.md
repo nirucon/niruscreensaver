@@ -45,8 +45,10 @@ NIRULOCK's job.
   `mpv` for NIRUX's music and other audio files, and `sidplayfp` for `.sid`
   tunes (Debian and Void `sidplayfp`, Arch from the AUR); NIRUDEMO
   (`nirudemo`, installed by NIRUX) for `demo`; PipeWire (`pipewire-pulse`)
-  or PulseAudio for music detection, `playerctl` for the track line, a runic
-  font for the `runic` layout.
+  or PulseAudio for music detection, `playerctl` for the track line,
+  Nirufont (installed by NIRUX) for the text, the quotes and the `runic`
+  layout's carved Hávamál stanza (another runic font gives only its
+  ornament row).
 - Building from source: Rust 1.85 or newer, a C linker, fontconfig and a
   monospace font.
 
@@ -193,7 +195,7 @@ same demo on every screen, each at its own scale.
 | `cava` | Default. Large clock above the spectrum or a quote |
 | `minimal` | Large centred clock |
 | `terminal` | Left-aligned monospace screen with a `~$ idle` line |
-| `runic` | The clock with a discreet rune row when a runic font is available |
+| `runic` | The clock under a Hávamál stanza carved in runes (Nirufont Elderfuthark Carved), each line over its Latin text; `quote_runes = false` gives the clock with a discreet rune row |
 | `corner` | Clock top-left, away time at the bottom |
 
 The hostname is not shown unless you set `show_hostname = true`; it then
@@ -238,7 +240,16 @@ dismiss_on_motion = false       # true: dismiss after 24 px of pointer motion
 reduced_motion = false          # true: no fades
 show_hostname = false           # true: show the machine name under the clock
 battery_saver = false           # true: the still dark scene on battery
+quote_runes = true              # runic layout: a Hávamál stanza in runes over its Latin text
 ```
+
+**Fonts.** The text is Nirufont Mono when it is installed, else JetBrains
+Mono or DejaVu Sans Mono; the `cava` layout's quotes are Nirufont Sans. A
+`font_path` you set wins. The `runic` layout's stanzas are the `havamal-*`
+collections and `~/.config/niru/quotes.txt`, a new one every five minutes;
+the transliteration to the Elder Futhark is NIRULOCK's and is documented in
+its README (Swedish and Old Norse letters included, a doubled letter carved
+once, words separated by ᛫).
 
 **Timing** (when the screensaver appears, when the lock follows, when the
 display sleeps) belongs to `niruidle` and is set in the shared `[idle]`

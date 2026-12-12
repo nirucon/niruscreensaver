@@ -267,8 +267,8 @@ struct Dark {
     cfg: Config,
     title: TextRenderer,
     info: TextRenderer,
-    /// The note glyph, when the font has one.
-    note: bool,
+    /// The note glyph, when the font has one ([`note_glyph`]).
+    note: Option<char>,
     sprite: Option<Sprite>,
     walkers: Vec<Walker>,
     areas: Vec<Area>,
@@ -307,16 +307,22 @@ fn music_settings(table: Option<&toml::Value>) -> music::Settings {
         .unwrap_or_default()
 }
 
+/// The tune line's note: Nirufont's music-note icon when the font has it,
+/// else `♪` when the font has that, else none.
+fn note_glyph(font: &TextRenderer) -> Option<char> {
+    [nirukit::icons::MUSIC_NOTE, '♪']
+        .into_iter()
+        .find(|c| font.has_glyph(*c))
+}
+
 /// The tune line without NIRULOCK's "Esc stops the music" (any key ends
-/// the saver) and without the note when the font cannot draw it.
-fn tune_line(info: &str, note: bool) -> String {
-    let line = info
-        .trim_end_matches("  ·  Esc stops the music")
-        .to_string();
-    if note {
-        line
-    } else {
-        line.trim_start_matches("♪ ").to_string()
+/// the saver), its `♪` drawn as `note`, or left out when `note` is `None`.
+fn tune_line(info: &str, note: Option<char>) -> String {
+    let line = info.trim_end_matches("  ·  Esc stops the music");
+    match (line.strip_prefix("♪ "), note) {
+        (Some(rest), Some(note)) => format!("{note} {rest}"),
+        (Some(rest), None) => rest.to_string(),
+        (None, _) => line.to_string(),
     }
 }
 
@@ -324,7 +330,7 @@ impl Dark {
     fn new(cfg: &Config, text: &TextRenderer, surface: &Surface, sid: bool) -> Self {
         let title = text.at_size((cfg.font_size * 1.25).clamp(12.0, 120.0));
         let info = text.at_size((cfg.font_size * 0.8).max(8.0));
-        let note = info.has_glyph('♪');
+        let note = note_glyph(&info);
         let settings = lock_music_settings();
         let music = sid
             .then(|| music::Music::start(&settings, None, None))
@@ -1361,10 +1367,18 @@ mod tests {
     #[test]
     fn the_tune_line_drops_the_esc_hint() {
         let info = "♪ Commando — Rob Hubbard · 1985  ·  Esc stops the music";
-        assert_eq!(tune_line(info, true), "♪ Commando — Rob Hubbard · 1985");
-        assert_eq!(tune_line(info, false), "Commando — Rob Hubbard · 1985");
+        assert_eq!(
+            tune_line(info, Some('♪')),
+            "♪ Commando — Rob Hubbard · 1985"
+        );
+        assert_eq!(tune_line(info, None), "Commando — Rob Hubbard · 1985");
+        let icon = nirukit::icons::MUSIC_NOTE;
+        assert_eq!(
+            tune_line(info, Some(icon)),
+            format!("{icon} Commando — Rob Hubbard · 1985")
+        );
         let nirux = music_line("nirux-1-ginnungagap.ogg");
-        assert_eq!(tune_line(&nirux, true), "♪ Ginnungagap  ·  NIRUX 1");
-        assert_eq!(tune_line(&nirux, false), "Ginnungagap  ·  NIRUX 1");
+        assert_eq!(tune_line(&nirux, Some('♪')), "♪ Ginnungagap  ·  NIRUX 1");
+        assert_eq!(tune_line(&nirux, None), "Ginnungagap  ·  NIRUX 1");
     }
 }

@@ -626,7 +626,7 @@ impl Show for C64 {
             music::Tick::Started | music::Tick::Skipped(_) => self.listen = None,
         }
         // The tune is drawn with the next frame; no extra redraw.
-        self.tune = music.info().map(|info| tune_line(&info, false));
+        self.tune = music.info().map(|info| tune_line(&info, None));
         false
     }
 

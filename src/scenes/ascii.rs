@@ -285,7 +285,7 @@ pub(super) struct Ascii {
     next: Option<Instant>,
     hold_until: Option<Instant>,
     on: bool,
-    note: bool,
+    note: Option<char>,
     music: Option<music::Music>,
     listen: Option<audio::Audio>,
     stop_on_display_off: bool,
@@ -295,7 +295,7 @@ pub(super) struct Ascii {
 impl Ascii {
     pub(super) fn new(cfg: &Config, text: &TextRenderer, surface: &Surface, sid: bool) -> Self {
         let info = text.at_size((cfg.font_size * 0.8).max(8.0));
-        let note = info.has_glyph('♪');
+        let note = super::note_glyph(&info);
         let settings = super::lock_music_settings();
         let music = sid
             .then(|| music::Music::start(&settings, None, None))

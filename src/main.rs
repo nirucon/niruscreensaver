@@ -19,6 +19,7 @@ mod core;
 mod editor;
 mod images;
 mod media;
+mod runes;
 mod scenes;
 // The CAVA spectrum, the quote panel and collections, the palette, the
 // pause-music player for `dark-sid` and `ascii-sid` (NIRUX's music, audio
@@ -116,7 +117,7 @@ fn draw(
     cfg: &config::Config,
     text: &mut core::TextRenderer,
     big: &mut core::TextRenderer,
-    mut rune: Option<&mut core::TextRenderer>,
+    runic: &mut Runic,
     hostname: &str,
     idle: u64,
     visual: Option<&mut visual::Visual>,
@@ -127,16 +128,7 @@ fn draw(
     let mut panels = Vec::new();
     for area in surface.areas.clone() {
         let panel = draw_area(
-            surface,
-            cfg,
-            text,
-            big,
-            rune.as_deref_mut(),
-            hostname,
-            idle,
-            media,
-            metrics,
-            area,
+            surface, cfg, text, big, runic, hostname, idle, media, metrics, area,
         )?;
         panels.extend(panel);
     }
@@ -190,7 +182,7 @@ fn draw_area(
     cfg: &config::Config,
     text: &mut core::TextRenderer,
     big: &mut core::TextRenderer,
-    rune: Option<&mut core::TextRenderer>,
+    runic: &mut Runic,
     hostname: &str,
     idle: u64,
     media: Option<&str>,
@@ -289,8 +281,24 @@ fn draw_area(
             }
         }
         config::Layout::Runic => {
-            let clock_baseline = top(height / 2) - line;
-            if let Some(rune) = rune {
+            // A Hávamál stanza takes the upper part; the clock moves down.
+            let shift = if runic.carving.is_some() { line * 3 } else { 0 };
+            let clock_baseline = top(height / 2) - line + shift;
+            if let Some(carving) = runic.carving.as_mut() {
+                let above = if runic.ornament.is_some() { 5 } else { 2 };
+                let bottom =
+                    i32::from(clock_baseline) - metrics.clock_ascent - i32::from(line) * above;
+                carving.draw(
+                    surface,
+                    centre_x,
+                    oy + i32::from(line) * 2,
+                    bottom,
+                    width * 9 / 10,
+                    idle / 60,
+                    pal,
+                )?;
+            }
+            if let Some(rune) = runic.ornament.as_mut() {
                 rune.draw_centred(
                     &surface.c,
                     surface.gc,
@@ -463,6 +471,13 @@ fn fit(text: &core::TextRenderer, value: &str, width: i32) -> String {
 }
 
 /// Vertical font metrics for the `cava` layout, measured once.
+/// The `runic` layout's fonts: the ornament row's runes and the Hávamál
+/// stanza (`quote_runes`).
+struct Runic {
+    ornament: Option<core::TextRenderer>,
+    carving: Option<runes::Carving>,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Metrics {
     line: i32,
@@ -637,7 +652,44 @@ pub fn run(cfg: config::Config, coverage: core::Coverage) -> Result<()> {
     let mut text = core::TextRenderer::new(&font, cfg.font_size, &setup)?;
     let mut big = text.at_size(cfg.clock_size);
     let metrics = Metrics::new(&text, &mut big);
-    let mut rune = core::find_rune_font(cfg.rune_font_path.as_deref())
+    // Nirufont Sans for the `cava` layout's quotes and the runic stanzas'
+    // Latin lines. Without Nirufont, or with a `font_path` the user chose,
+    // they stay in the theme font as before.
+    let wants_sans = cfg.font_path.is_none()
+        && match cfg.layout {
+            config::Layout::Cava => cfg.visual != visual::Mode::None,
+            config::Layout::Runic => cfg.quote_runes,
+            _ => false,
+        };
+    let sans = wants_sans
+        .then(core::find_sans_font)
+        .flatten()
+        .and_then(|font| core::TextRenderer::new(&font, cfg.font_size, &setup).ok())
+        .filter(|sans| "ÅÄÖåäöAz".chars().all(|c| sans.has_glyph(c)));
+    let runic_layout = cfg.layout == config::Layout::Runic;
+    // The stanzas are carved only in Nirufont Elderfuthark Carved (and only
+    // when it holds every rune the transliteration writes); else their
+    // Latin text shows alone, in the larger size.
+    let carving = (runic_layout && cfg.quote_runes).then(|| {
+        let carved = core::find_carved_font().and_then(|font| {
+            core::TextRenderer::new(
+                &font,
+                (cfg.font_size * 1.6).min(cfg.clock_size * 0.5),
+                &setup,
+            )
+            .ok()
+        });
+        let size = if carved.is_some() {
+            (cfg.font_size * 0.85).max(8.0)
+        } else {
+            cfg.font_size
+        };
+        let latin = sans.as_ref().unwrap_or(&text).at_size(size);
+        runes::Carving::new(runes::Stanzas::new(&cfg.quotes), carved, latin)
+    });
+    let ornament = (runic_layout && carving.as_ref().is_none_or(|c| c.carved.is_none()))
+        .then(|| core::find_rune_font(cfg.rune_font_path.as_deref()))
+        .flatten()
         .map(|font| {
             core::TextRenderer::new(
                 &font,
@@ -646,6 +698,7 @@ pub fn run(cfg: config::Config, coverage: core::Coverage) -> Result<()> {
             )
         })
         .transpose()?;
+    let mut runic = Runic { ornament, carving };
     let hostname = if cfg.show_hostname {
         core::hostname()
     } else {
@@ -657,7 +710,7 @@ pub fn run(cfg: config::Config, coverage: core::Coverage) -> Result<()> {
             visual::Visual::new(
                 cfg.visual,
                 !cfg.reduced_motion,
-                &text,
+                sans.as_ref().unwrap_or(&text),
                 cfg.font_size,
                 "niruscreensaver",
                 &cfg.quotes,
@@ -784,7 +837,7 @@ pub fn run(cfg: config::Config, coverage: core::Coverage) -> Result<()> {
                 &faded,
                 &mut text,
                 &mut big,
-                rune.as_mut(),
+                &mut runic,
                 &hostname,
                 idle,
                 visual.as_mut(),
