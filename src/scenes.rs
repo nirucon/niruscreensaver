@@ -1,7 +1,7 @@
 //! The scenes besides the clock: `photos`, `dark`, `dark-sid`, `ascii` and
 //! `ascii-sid` (the last two in [`ascii`]), `demo` (in [`demo`]), `c64`
-//! and `c64-sid` (in [`c64`]), and `hifi`, `board` and `noir` (in
-//! [`vintage`]).
+//! and `c64-sid` (in [`c64`]), `hifi`, `board` and `noir` (in
+//! [`vintage`]), and `haxxrain` (in [`haxxrain`]).
 //!
 //! They share the clock's window, grabs, monitors and dismissal (any key or
 //! click, the swallowed release, `dismiss_on_motion`) and its power rule:
@@ -38,6 +38,7 @@ use x11rb::protocol::Event;
 mod ascii;
 mod c64;
 mod demo;
+mod haxxrain;
 mod vintage;
 
 /// The line the dark scenes show.
@@ -121,6 +122,7 @@ pub fn run(
         Scene::Hifi | Scene::Board | Scene::Noir => {
             Box::new(vintage::Vintage::new(&cfg, &text, &surface, scene))
         }
+        Scene::Haxxrain => Box::new(haxxrain::Haxxrain::new(&cfg, &text, &surface)),
         Scene::C64 | Scene::C64Sid => {
             let sid = scene == Scene::C64Sid;
             match c64::C64::new(&cfg, &surface, sid) {

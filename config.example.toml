@@ -33,6 +33,9 @@
 #               [board] show_details = true (lock.toml); silent
 #   "noir"      a 1940s film noir room in black and white: rain on the
 #               window, the blinds' stripes, a quote typed on the wall; silent
+#   "haxxrain"  NIRUX haxxrain: binary rain (real ASCII bits) behind the
+#               chrome NIRUX logo, a band of plain text gliding by now and
+#               then; the logo moves every 150 seconds; silent
 #   "shuffle"   one of the scenes in `shuffle`, a new pick every time
 scene = "clock"
 shuffle = ["clock", "photos", "dark"]

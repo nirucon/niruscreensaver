@@ -165,6 +165,19 @@ from NIRULOCK's `[board] show_details` in `lock.toml` (default `false`:
 generic words and times only). With the display off nothing is drawn;
 `[motion] reduced` and the battery saver show still scenes.
 
+## The haxxrain scene
+
+NIRULOCK's `haxxrain` layout without the prompt, drawn by
+`nirukit::retro::haxxrain` with `Role::Saver` (see NIRULOCK's BEHAVIOUR.md);
+`src/scenes/haxxrain.rs` makes one scene per screen. 15 frames a second on
+an even clock while the display is on, only the cells that changed, copied
+to the window together with one flush. The logo dissolves into the rain
+and forms again at another place every 150 seconds; decoded bands avoid
+the logo where it is and where it goes next. With `reduced_motion` (and the
+battery saver) the rain is still and the logo jumps once a minute. The
+band shows the host name in plain letters only with `show_hostname = true`.
+Silent.
+
 ## Shared code
 
 The CAVA, audio detector, panel, quotes, palette, text renderer and

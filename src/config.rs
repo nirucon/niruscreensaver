@@ -66,12 +66,15 @@ pub enum Scene {
     Board,
     /// A 1940s film noir room, see `crate::scenes::vintage`.
     Noir,
+    /// NIRUX haxxrain: binary rain behind the chrome NIRUX logo, see
+    /// `crate::scenes::haxxrain`.
+    Haxxrain,
     Shuffle,
 }
 
 impl Scene {
     /// Every scene, in the order the picker lists them.
-    pub const ALL: [Scene; 13] = [
+    pub const ALL: [Scene; 14] = [
         Scene::Clock,
         Scene::Photos,
         Scene::Dark,
@@ -84,6 +87,7 @@ impl Scene {
         Scene::Hifi,
         Scene::Board,
         Scene::Noir,
+        Scene::Haxxrain,
         Scene::Shuffle,
     ];
 
@@ -101,6 +105,7 @@ impl Scene {
             "hifi" => Some(Self::Hifi),
             "board" => Some(Self::Board),
             "noir" => Some(Self::Noir),
+            "haxxrain" => Some(Self::Haxxrain),
             "shuffle" => Some(Self::Shuffle),
             _ => None,
         }
@@ -120,6 +125,7 @@ impl Scene {
             Self::Hifi => "hifi",
             Self::Board => "board",
             Self::Noir => "noir",
+            Self::Haxxrain => "haxxrain",
             Self::Shuffle => "shuffle",
         }
     }
@@ -144,6 +150,7 @@ impl Scene {
             Self::Hifi => "A 1970s hi-fi rack: VU needles on NIRUAUVI's levels, a cassette that turns with the music",
             Self::Board => "A split-flap board: away since, now playing, next meeting, a quote; private by default",
             Self::Noir => "A 1940s film noir room: rain on the window, blinds, a typed quote, the clock; silent",
+            Self::Haxxrain => "NIRUX haxxrain: binary rain behind the chrome NIRUX logo, decoded text gliding by; silent",
             Self::Shuffle => "Another scene from the shuffle list every time",
         }
     }
@@ -947,13 +954,13 @@ mod tests {
             .to_string();
         assert_eq!(
             e,
-            "shuffle = [\"aurora\"]: must be a list of one or more of clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board or noir"
+            "shuffle = [\"aurora\"]: must be a list of one or more of clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir or haxxrain"
         );
         let e = Config::check_text("scene = \"aurora\"")
             .unwrap_err()
             .to_string();
         assert!(
-            e.ends_with("ascii-sid, demo, c64, c64-sid, hifi, board, noir or shuffle"),
+            e.ends_with("ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain or shuffle"),
             "{e}"
         );
         assert!(Scene::Demo.description().contains("NIRUDEMO"));

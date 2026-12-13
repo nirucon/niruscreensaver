@@ -3,6 +3,22 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.27.0 (2026-12-13)
+
+NIRUX haxxrain, a new scene. Built on NIRUKIT 0.12.0.
+
+- **`scene = "haxxrain"`.** NIRULOCK 0.44.0's `haxxrain` layout without the
+  prompt: binary rain whose bits are the real ASCII of NIRUX, A MINIMAL X11
+  DESKTOP, the time and the host name, in the theme's accent, behind the
+  chrome NIRUX logo; now and then a band resolves into plain text in the
+  NIRUX retro font, glides slowly sideways and dissolves back. The logo
+  glints every twenty seconds and every 150 seconds dissolves into the rain
+  and forms again elsewhere (burn-in protection). Silent; 15 frames a
+  second, only the changed cells; nothing with the display off; still with
+  `reduced_motion` (the logo jumps once a minute). It stays, kept still, on
+  the battery saver. The host name shows in plain letters only with
+  `show_hostname = true`.
+
 ## 0.26.0 (2026-12-12)
 
 Nirufont is the screensaver's font, with the old fonts as fallback. Built on
