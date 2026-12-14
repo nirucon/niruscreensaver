@@ -117,7 +117,7 @@ saver stays above the bars and every other window. Any key or click dismisses it
 | `hifi` | A 1970s hi-fi rack (shared with NIRULOCK's `hifi` layout): two VU needles follow the left and right channel from NIRUAUVI with real meter ballistics, PEAK lamps light on loud peaks and the cassette's reels turn while music plays; still in silence, the needles rest without NIRUAUVI; the clock below |
 | `board` | A split-flap departure board (NIRULOCK's `board`): the date and clock, NOW PLAYING, NEXT (the next meeting from NIRUBAR's calendars) and a quote, the letters falling in a short cascade when a row changes; private like the lock's: NIRULOCK's `[board] show_details` decides whether titles show; silent |
 | `noir` | A 1940s film noir room in black and white (NIRULOCK's `noir`): rain runs down the window, the blinds throw their stripes, a passing car's lights sweep across now and then, a quote is typed out on the wall, film grain and a vignette; the clock below; silent |
-| `haxxrain` | NIRUX haxxrain (NIRULOCK's `haxxrain` without the prompt): binary rain whose bits are real ASCII (NIRUX, A MINIMAL X11 DESKTOP, the time, the host name) in the theme's accent behind the chrome NIRUX logo; now and then a band resolves into plain text in the retro font that glides by; the logo dissolves into the rain and forms again elsewhere every 150 seconds (burn-in protection); silent |
+| `haxxrain` | NIRUX haxxrain (NIRULOCK's `haxxrain` without the prompt): binary rain whose bits are real ASCII (NIRUX, A MINIMAL X11 DESKTOP, the clock, the time away such as AFK 17 MIN counted from the last input) in the theme's accent behind the chrome NIRUX logo; now and then a band resolves into plain text in the retro font that glides by; the logo dissolves into the rain and forms again elsewhere every 150 seconds (burn-in protection); silent |
 | `shuffle` | One of the scenes in `shuffle` (default `clock`, `photos` and `dark`; `demo` and the others can be added), a new pick every time |
 
 `photos` reads PNG and JPEG files two folder levels deep. When a picture
@@ -200,7 +200,8 @@ same demo on every screen, each at its own scale.
 | `corner` | Clock top-left, away time at the bottom |
 
 The hostname is not shown unless you set `show_hostname = true`; it then
-appears under the clock (`hostname:~$ idle` in `terminal`).
+appears under the clock (`hostname:~$ idle` in `terminal`). The `haxxrain`
+scene never shows it and ignores the key.
 
 ### Music or quotes
 

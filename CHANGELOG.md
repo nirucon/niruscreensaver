@@ -3,6 +3,20 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.28.0 (2026-12-14)
+
+haxxrain texts. Built on NIRUKIT 0.13.0.
+
+- **The rain and the decoded band spell NIRUX, A MINIMAL X11 DESKTOP, the
+  clock (HH:MM) and the time away** ("AFK 17 MIN", from one hour
+  "AFK 1 H 05 MIN"), counted from the last real input, not from when the
+  screensaver started, so it reads at least the idle timeout. NIRUIDLE
+  hands the moment over in `NIRU_LAST_INPUT`; without it the X server's
+  idle time at the start is used.
+- **The host name is gone from haxxrain**, from the bits and the bands.
+  `show_hostname` is still accepted (other scenes use it) and ignored by
+  `haxxrain`.
+
 ## 0.27.0 (2026-12-13)
 
 NIRUX haxxrain, a new scene. Built on NIRUKIT 0.12.0.

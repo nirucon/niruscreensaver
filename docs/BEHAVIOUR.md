@@ -175,8 +175,11 @@ to the window together with one flush. The logo dissolves into the rain
 and forms again at another place every 150 seconds; decoded bands avoid
 the logo where it is and where it goes next. With `reduced_motion` (and the
 battery saver) the rain is still and the logo jumps once a minute. The
-band shows the host name in plain letters only with `show_hostname = true`.
-Silent.
+texts are NIRUX, A MINIMAL X11 DESKTOP, the clock (HH:MM) and the time
+away (AFK 17 MIN, AFK 1 H 05 MIN), counted from the last real input
+(`NIRU_LAST_INPUT` from NIRUIDLE, else the X idle time when the screensaver
+started), so it reads at least the idle timeout. The host name is never
+shown; this scene ignores `show_hostname`. Silent.
 
 ## Shared code
 

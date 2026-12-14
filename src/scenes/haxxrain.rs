@@ -6,9 +6,14 @@
 //!
 //! Silent. 15 frames a second while the display is on, only the cells that
 //! changed; nothing with the display off. With `reduced_motion` the rain
-//! stands still and the logo moves once a minute without the dissolve. The
-//! decoded band spells the host name in plain letters only with
-//! `show_hostname = true`.
+//! stands still and the logo moves once a minute without the dissolve.
+//!
+//! The rain and the decoded band spell "NIRUX", "A MINIMAL X11 DESKTOP",
+//! the clock (HH:MM) and the time away ("AFK 17 MIN"), counted from the
+//! last real input: NIRUIDLE's `NIRU_LAST_INPUT`, else the X server's idle
+//! time when the screensaver started. So it reads at least the idle
+//! timeout. The host name is never shown here: `show_hostname` is accepted
+//! and ignored by this scene.
 
 use crate::config::Config;
 use crate::core::{Area, Surface, TextRenderer};
@@ -26,13 +31,22 @@ pub struct Haxxrain {
     areas: Vec<Area>,
     screens: Vec<((i32, i32), haxxrain::Scene)>,
     seed: u32,
-    host: String,
+    /// The last real input, Unix seconds (read once at the start).
+    last_input: u64,
     on: bool,
     start: Instant,
     next: Option<Instant>,
     trace: bool,
     /// The scenes' own share of a frame, for the trace.
     update_ms: f64,
+}
+
+/// The X server's idle seconds (MIT-SCREEN-SAVER), if it can tell.
+fn x_idle(s: &Surface) -> Option<u64> {
+    use x11rb::{connection::Connection as _, protocol::screensaver::ConnectionExt as _};
+    let root = s.c.setup().roots[s.screen_num].root;
+    let info = s.c.screensaver_query_info(root).ok()?.reply().ok()?;
+    Some(u64::from(info.ms_since_user_input) / 1000)
 }
 
 impl Haxxrain {
@@ -43,7 +57,7 @@ impl Haxxrain {
             areas: Vec::new(),
             screens: Vec::new(),
             seed: (super::random() as u32) | 1,
-            host: crate::core::hostname(),
+            last_input: haxxrain::last_input_unix(x_idle(surface)),
             on: true,
             start: Instant::now(),
             next: Some(Instant::now()),
@@ -84,10 +98,10 @@ impl Haxxrain {
     fn advance(&mut self, s: &Surface, now: Instant, full: bool) -> Result<Vec<paint::Rect>> {
         let t = now.saturating_duration_since(self.start).as_secs_f32();
         let time = Local::now().format("%H:%M").to_string();
+        let afk = haxxrain::afk_text(haxxrain::now_unix().saturating_sub(self.last_input));
         let facts = haxxrain::Facts {
             time: &time,
-            host: &self.host,
-            show_host: self.cfg.show_hostname,
+            afk: &afk,
             prompt: None,
         };
         let mut drawn = Vec::new();
