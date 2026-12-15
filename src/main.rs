@@ -1128,13 +1128,14 @@ fn main() {
                 // still. By default the chosen scene runs on battery
                 // as on the charger. A preview shows what was asked for.
                 if arg.is_empty() && cfg.battery_saver && core::frugal_on() {
-                    // hifi, board, noir and haxxrain stay, kept still.
+                    // hifi, board, noir and the haxxrains stay, kept still.
                     if !matches!(
                         cfg.scene,
                         config::Scene::Hifi
                             | config::Scene::Board
                             | config::Scene::Noir
                             | config::Scene::Haxxrain
+                            | config::Scene::HaxxrainCalm
                     ) {
                         cfg.scene = config::Scene::Dark;
                     }

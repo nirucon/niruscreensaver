@@ -30,6 +30,13 @@ pub struct Haxxrain {
     font: TextRenderer,
     areas: Vec<Area>,
     screens: Vec<((i32, i32), haxxrain::Scene)>,
+    /// Per monitor: the scene's upload (MIT-SHM where the server has it).
+    uploads: Vec<paint::Upload>,
+    /// The next frame, already on the back buffer: the window rectangles
+    /// to copy at its deadline.
+    ready: Vec<paint::Rect>,
+    /// The scenes' clock at the last frame drawn, seconds.
+    last_t: f32,
     seed: u32,
     /// The last real input, Unix seconds (read once at the start).
     last_input: u64,
@@ -39,6 +46,8 @@ pub struct Haxxrain {
     trace: bool,
     /// The scenes' own share of a frame, for the trace.
     update_ms: f64,
+    /// `haxxrain-calm`: no decoded bands, the clock under the logo.
+    calm: bool,
 }
 
 /// The X server's idle seconds (MIT-SCREEN-SAVER), if it can tell.
@@ -50,12 +59,15 @@ fn x_idle(s: &Surface) -> Option<u64> {
 }
 
 impl Haxxrain {
-    pub fn new(cfg: &Config, text: &TextRenderer, surface: &Surface) -> Self {
+    pub fn new(cfg: &Config, text: &TextRenderer, surface: &Surface, calm: bool) -> Self {
         let mut h = Self {
             cfg: cfg.clone(),
             font: text.at_size(cfg.font_size),
             areas: Vec::new(),
             screens: Vec::new(),
+            uploads: Vec::new(),
+            ready: Vec::new(),
+            last_t: 0.0,
             seed: (super::random() as u32) | 1,
             last_input: haxxrain::last_input_unix(x_idle(surface)),
             on: true,
@@ -63,6 +75,7 @@ impl Haxxrain {
             next: Some(Instant::now()),
             trace: std::env::var_os("NIRU_SCENE_TRACE").is_some_and(|v| v == "1"),
             update_ms: 0.0,
+            calm,
         };
         h.fit(surface);
         h
@@ -71,6 +84,7 @@ impl Haxxrain {
     /// A scene for every monitor, sized to it.
     fn fit(&mut self, s: &Surface) {
         self.areas = s.areas.clone();
+        self.ready.clear();
         // The appearance contract's default `warning` colour (NIRULOCK's).
         let colours = haxxrain::Colours::new(&self.cfg.palette, 0xd7b36a);
         let reduced = self.cfg.reduced_motion;
@@ -79,7 +93,12 @@ impl Haxxrain {
             .iter()
             .enumerate()
             .map(|(i, a)| {
-                let scene = haxxrain::Scene::new(
+                let make = if self.calm {
+                    haxxrain::Scene::new_calm
+                } else {
+                    haxxrain::Scene::new
+                };
+                let scene = make(
                     i32::from(a.width),
                     i32::from(a.height),
                     haxxrain::Role::Saver,
@@ -93,10 +112,17 @@ impl Haxxrain {
             .collect();
     }
 
-    /// Bring every scene to now and put what changed on the back buffer.
+    /// Bring every scene to `at` and put what changed on the back buffer.
     /// Returns the window rectangles drawn.
-    fn advance(&mut self, s: &Surface, now: Instant, full: bool) -> Result<Vec<paint::Rect>> {
-        let t = now.saturating_duration_since(self.start).as_secs_f32();
+    fn advance(&mut self, s: &Surface, at: Instant, full: bool) -> Result<Vec<paint::Rect>> {
+        let began = Instant::now();
+        // The scenes' clock never goes back: the next frame may already be
+        // on the back buffer.
+        let t = at
+            .saturating_duration_since(self.start)
+            .as_secs_f32()
+            .max(self.last_t);
+        self.last_t = t;
         let time = Local::now().format("%H:%M").to_string();
         let afk = haxxrain::afk_text(haxxrain::now_unix().saturating_sub(self.last_input));
         let facts = haxxrain::Facts {
@@ -105,29 +131,34 @@ impl Haxxrain {
             prompt: None,
         };
         let mut drawn = Vec::new();
-        for ((x, y), scene) in &mut self.screens {
+        self.uploads
+            .resize_with(self.screens.len(), paint::Upload::new);
+        for upload in &mut self.uploads {
+            upload.begin(&s.c)?;
+        }
+        for (((x, y), scene), upload) in self.screens.iter_mut().zip(&mut self.uploads) {
             if full {
                 scene.redraw_all();
             }
             let u = Instant::now();
             let rects = scene.update(t, &facts);
             self.update_ms += u.elapsed().as_secs_f64() * 1e3;
-            drawn.extend(paint::put(s, *x, *y, scene.picture(), &rects)?);
+            drawn.extend(upload.put(s, *x, *y, scene.picture(), &rects)?);
         }
         if self.trace {
             let area: i64 = drawn.iter().map(|r| i64::from(r.2) * i64::from(r.3)).sum();
             eprintln!(
                 "scene {t:.6} haxxrain {} {area} {:.3} {:.3}",
                 drawn.len(),
-                now.elapsed().as_secs_f64() * 1e3,
+                began.elapsed().as_secs_f64() * 1e3,
                 std::mem::take(&mut self.update_ms)
             );
         }
-        self.schedule(now);
         Ok(drawn)
     }
 
-    /// The next frame on an even clock; with reduced motion the next
+    /// The next frame on an even clock (absolute deadlines: one late frame
+    /// does not shift the ones after it); with reduced motion the next
     /// minute (the logo's move).
     fn schedule(&mut self, now: Instant) {
         self.next = Some(if self.cfg.reduced_motion {
@@ -148,20 +179,44 @@ impl super::Show for Haxxrain {
         }
         s.clear(self.cfg.palette.background)?;
         if !self.on {
+            self.ready.clear();
             s.present()?;
             return Ok(());
         }
         self.advance(s, now, true)?;
+        // A frame already prepared keeps its deadline (this one showed it
+        // a little early).
+        if self.ready.is_empty() {
+            self.schedule(now);
+        }
         s.present()?;
         Ok(())
     }
 
+    /// A frame. While the rain moves, each frame is drawn one frame ahead
+    /// onto the back buffer, for its own deadline; at the deadline only
+    /// its copy to the window is left, sent at once. So a frame reaches
+    /// the screen on time however long the drawing takes (a slow CPU, a
+    /// power saver), within a frame.
     fn step(&mut self, s: &mut Surface, now: Instant) -> Result<()> {
         if !self.on {
             return Ok(());
         }
-        // Copied to the window together; the loop flushes once.
-        for (x, y, w, h) in self.advance(s, now, false)? {
+        let Some(due) = self.next else {
+            return Ok(());
+        };
+        let mut ready = std::mem::take(&mut self.ready);
+        if ready.is_empty() {
+            // Nothing prepared: this frame now, as it stands at its
+            // deadline when on time.
+            let at = if now.saturating_duration_since(due) < FRAME {
+                due
+            } else {
+                now
+            };
+            ready = self.advance(s, at, false)?;
+        }
+        for (x, y, w, h) in ready {
             let (x, y) = (paint::clamp16(x), paint::clamp16(y));
             s.c.copy_area(
                 s.back,
@@ -175,6 +230,17 @@ impl super::Show for Haxxrain {
                 h.clamp(0, 65535) as u16,
             )?;
         }
+        x11rb::connection::Connection::flush(&s.c)?;
+        self.schedule(now);
+        // Drawn ahead only through MIT-SHM: without it the frame's bytes
+        // go through the X socket, and drawing at the deadline as before
+        // keeps that path as it was.
+        let shared = self.uploads.iter().all(paint::Upload::shared);
+        if !self.cfg.reduced_motion && shared {
+            if let Some(next) = self.next {
+                self.ready = self.advance(s, next, false)?;
+            }
+        }
         Ok(())
     }
 
@@ -187,6 +253,7 @@ impl super::Show for Haxxrain {
 
     fn display(&mut self, on: bool) {
         self.on = on;
+        self.ready.clear();
         self.next = on.then(Instant::now);
     }
 }

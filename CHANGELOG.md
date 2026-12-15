@@ -3,6 +3,26 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.29.0 (2026-12-15)
+
+haxxrain smooth on a laptop's power saver, and `haxxrain-calm`. Built on
+NIRUKIT 0.14.0.
+
+- **haxxrain keeps its even 15 frames a second on a slow CPU** (a laptop
+  on battery in its power saver), the same picture, the same frame rate:
+  each frame is drawn one frame ahead and goes to the X server through
+  shared memory (MIT-SHM); at its deadline only the copy to the screen is
+  left. Without MIT-SHM (a remote display, `NIRU_NO_SHM=1`) the same
+  pixels go the old way.
+  Measured against 0.28.0 in a private Xvfb at 1920x1200 with the CPU held
+  to a quarter of one core (3 x 20 s): frame interval standard deviation
+  14.1 to 5.2 ms, frames later than 83 ms 92 to 0, CPU 13.6 to 9.3 %.
+  Unthrottled: 2.3 to 1.3 ms, CPU 6.6 to 4.7 %, wakeups 43 to 16 a second.
+  The frames are pixel for pixel those of 0.28.0.
+- **`scene = "haxxrain-calm"`**: the same rain and chrome logo without the
+  bands of text, the clock (HH:MM) under the logo, moving with it every
+  150 seconds (burn-in protection). Silent. Also in `shuffle`.
+
 ## 0.28.0 (2026-12-14)
 
 haxxrain texts. Built on NIRUKIT 0.13.0.

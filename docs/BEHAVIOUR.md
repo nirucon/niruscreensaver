@@ -165,7 +165,7 @@ from NIRULOCK's `[board] show_details` in `lock.toml` (default `false`:
 generic words and times only). With the display off nothing is drawn;
 `[motion] reduced` and the battery saver show still scenes.
 
-## The haxxrain scene
+## The haxxrain scenes
 
 NIRULOCK's `haxxrain` layout without the prompt, drawn by
 `nirukit::retro::haxxrain` with `Role::Saver` (see NIRULOCK's BEHAVIOUR.md);
@@ -180,6 +180,20 @@ away (AFK 17 MIN, AFK 1 H 05 MIN), counted from the last real input
 (`NIRU_LAST_INPUT` from NIRUIDLE, else the X idle time when the screensaver
 started), so it reads at least the idle timeout. The host name is never
 shown; this scene ignores `show_hostname`. Silent.
+
+Each frame is drawn one frame ahead, for its own deadline, onto the back
+buffer; at the deadline only its copy to the window is left, sent and
+flushed at once, then the next frame is drawn. The changed cells reach the
+back buffer through MIT-SHM, two segments the screen's size taking turns
+(`nirukit::retro::paint::Upload`). Without MIT-SHM (a remote display,
+`NIRU_NO_SHM`) PutImage is the fallback and each frame is drawn at its
+deadline as before 0.29: the same pixels either way. So
+a slow CPU (a laptop in its power saver) keeps the even 15 frames a second.
+
+`haxxrain-calm` (`Scene::new_calm`): the same without the decoded bands,
+and the clock (HH:MM) under the logo in the retro font, centred on its
+letters, forming, dissolving and moving with it (the logo and the clock are
+placed as one block).
 
 ## Shared code
 

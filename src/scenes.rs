@@ -122,7 +122,12 @@ pub fn run(
         Scene::Hifi | Scene::Board | Scene::Noir => {
             Box::new(vintage::Vintage::new(&cfg, &text, &surface, scene))
         }
-        Scene::Haxxrain => Box::new(haxxrain::Haxxrain::new(&cfg, &text, &surface)),
+        Scene::Haxxrain | Scene::HaxxrainCalm => Box::new(haxxrain::Haxxrain::new(
+            &cfg,
+            &text,
+            &surface,
+            scene == Scene::HaxxrainCalm,
+        )),
         Scene::C64 | Scene::C64Sid => {
             let sid = scene == Scene::C64Sid;
             match c64::C64::new(&cfg, &surface, sid) {

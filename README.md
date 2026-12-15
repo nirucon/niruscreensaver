@@ -20,8 +20,8 @@ NIRULOCK's job.
 
 ## Features
 
-- Fourteen scenes: `clock` (default), `photos`, `dark`, `dark-sid`, `ascii`,
-  `ascii-sid`, `demo`, `c64`, `c64-sid`, `hifi`, `board`, `noir`, `haxxrain` and `shuffle`, chosen in `screensaver.toml`, with `niruscreensaver --set scene
+- Fifteen scenes: `clock` (default), `photos`, `dark`, `dark-sid`, `ascii`,
+  `ascii-sid`, `demo`, `c64`, `c64-sid`, `hifi`, `board`, `noir`, `haxxrain`, `haxxrain-calm` and `shuffle`, chosen in `screensaver.toml`, with `niruscreensaver --set scene
   NAME` or in the launcher (NIRUX Settings, then Screensaver).
 - Five clock layouts: `cava` (default), `minimal`, `terminal`, `runic` and `corner`.
 - `visual = "auto"`: the CAVA spectrum only while music plays, otherwise a
@@ -118,6 +118,7 @@ saver stays above the bars and every other window. Any key or click dismisses it
 | `board` | A split-flap departure board (NIRULOCK's `board`): the date and clock, NOW PLAYING, NEXT (the next meeting from NIRUBAR's calendars) and a quote, the letters falling in a short cascade when a row changes; private like the lock's: NIRULOCK's `[board] show_details` decides whether titles show; silent |
 | `noir` | A 1940s film noir room in black and white (NIRULOCK's `noir`): rain runs down the window, the blinds throw their stripes, a passing car's lights sweep across now and then, a quote is typed out on the wall, film grain and a vignette; the clock below; silent |
 | `haxxrain` | NIRUX haxxrain (NIRULOCK's `haxxrain` without the prompt): binary rain whose bits are real ASCII (NIRUX, A MINIMAL X11 DESKTOP, the clock, the time away such as AFK 17 MIN counted from the last input) in the theme's accent behind the chrome NIRUX logo; now and then a band resolves into plain text in the retro font that glides by; the logo dissolves into the rain and forms again elsewhere every 150 seconds (burn-in protection); silent |
+| `haxxrain-calm` | NIRUX haxxrain calm: the same rain and chrome logo without the bands of text, the clock (HH:MM) under the logo, moving with it every 150 seconds; silent |
 | `shuffle` | One of the scenes in `shuffle` (default `clock`, `photos` and `dark`; `demo` and the others can be added), a new pick every time |
 
 `photos` reads PNG and JPEG files two folder levels deep. When a picture
@@ -201,7 +202,7 @@ same demo on every screen, each at its own scale.
 
 The hostname is not shown unless you set `show_hostname = true`; it then
 appears under the clock (`hostname:~$ idle` in `terminal`). The `haxxrain`
-scene never shows it and ignores the key.
+scenes never show it and ignore the key.
 
 ### Music or quotes
 
@@ -226,7 +227,7 @@ Settings live in `~/.config/niruui/screensaver.toml` (XDG respected); see
 in `~/.config/niruwm/config.toml`; `[palette]` overrides affect content only.
 
 ```toml
-scene = "clock"                 # clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, shuffle
+scene = "clock"                 # clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm, shuffle
 shuffle = ["clock", "photos", "dark"]
 photos_folder = "~/Pictures/Wallpapers/NIRU"
 photos_seconds = 20             # 5 to 3600

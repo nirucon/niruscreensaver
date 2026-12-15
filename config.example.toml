@@ -36,6 +36,8 @@
 #   "haxxrain"  NIRUX haxxrain: binary rain (real ASCII bits) behind the
 #               chrome NIRUX logo, a band of plain text gliding by now and
 #               then; the logo moves every 150 seconds; silent
+#   "haxxrain-calm"  haxxrain without the bands of text: the rain, the logo
+#               and the clock under it, moving every 150 seconds; silent
 #   "shuffle"   one of the scenes in `shuffle`, a new pick every time
 scene = "clock"
 shuffle = ["clock", "photos", "dark"]
