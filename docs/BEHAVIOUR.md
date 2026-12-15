@@ -159,7 +159,12 @@ them on each screen with the clock (hifi, noir) or the board's own clock
 row. The rack and the board draw at 60 fps only while something moves and
 otherwise sleep until the minute changes or a helper wakes them (audio
 detector, NIRUAUVI's first sound, quotes, calendar, media follower); the
-film runs at 24 fps. The scenes are always silent: no flap sound, no rain.
+film runs at 24 fps. Each frame's changed rectangles reach the back buffer
+through MIT-SHM (`nirukit::retro::paint::Upload`, one per screen, two
+segments the picture's size taking turns), so no image bytes go through the
+X socket; without MIT-SHM (a remote display, `NIRU_NO_SHM`) they go out
+with PutImage as before 0.30, the same pixels. The scenes are always
+silent: no flap sound, no rain.
 The board shows NOW PLAYING and NEXT (no away time) and takes its privacy
 from NIRULOCK's `[board] show_details` in `lock.toml` (default `false`:
 generic words and times only). With the display off nothing is drawn;

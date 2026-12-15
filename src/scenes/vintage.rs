@@ -74,6 +74,9 @@ pub struct Vintage {
     font: TextRenderer,
     areas: Vec<Area>,
     places: Vec<Place>,
+    /// Per place: its picture's upload (MIT-SHM where the server has it;
+    /// PutImage as before otherwise).
+    uploads: Vec<paint::Upload>,
     on: bool,
     start: Instant,
     last: Option<Instant>,
@@ -118,6 +121,7 @@ impl Vintage {
             font: text.at_size(cfg.font_size),
             areas: Vec::new(),
             places: Vec::new(),
+            uploads: Vec::new(),
             on: true,
             start: now,
             last: None,
@@ -510,6 +514,17 @@ impl Vintage {
         Ok(())
     }
 
+    /// One upload per place; each asks, without waiting, that the server
+    /// confirm the reads of the last frame (see `paint::Upload::begin`).
+    fn begin_uploads(&mut self, s: &Surface) -> Result<()> {
+        self.uploads
+            .resize_with(self.places.len(), paint::Upload::new);
+        for upload in &mut self.uploads {
+            upload.begin(&s.c)?;
+        }
+        Ok(())
+    }
+
     fn minute_changed(&self) -> bool {
         Local::now().format("%Y%m%d%H%M").to_string() != self.minute
     }
@@ -533,9 +548,10 @@ impl Show for Vintage {
             return Ok(());
         }
         let (_, busy) = self.advance(now);
-        for p in &self.places {
+        self.begin_uploads(s)?;
+        for (p, upload) in self.places.iter().zip(&mut self.uploads) {
             if let Some(img) = p.pic.img() {
-                paint::put(&*s, p.x, p.y, img, &[(0, 0, img.w, img.h)])?;
+                upload.put(&*s, p.x, p.y, img, &[(0, 0, img.w, img.h)])?;
             }
         }
         self.draw_clocks(s)?;
@@ -565,11 +581,12 @@ impl Show for Vintage {
         }
         self.woken = None;
         let (changes, busy) = self.advance(now);
-        for (p, rects) in self.places.iter().zip(changes) {
+        self.begin_uploads(s)?;
+        for ((p, rects), upload) in self.places.iter().zip(changes).zip(&mut self.uploads) {
             let Some(img) = p.pic.img() else {
                 continue;
             };
-            for (x, y, w, h) in paint::put(&*s, p.x, p.y, img, &rects)? {
+            for (x, y, w, h) in upload.put(&*s, p.x, p.y, img, &rects)? {
                 s.present_rect(
                     paint::clamp16(x),
                     paint::clamp16(y),
