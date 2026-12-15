@@ -3,6 +3,15 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.30.0 (2026-12-15)
+
+### Changed
+
+- The hifi, board and noir scenes send their changed rectangles through
+  MIT-SHM (NIRUKIT's `paint::Upload`); noir wakes about half as often (79 to
+  50 a second) and the X server does less work. Without MIT-SHM (or with
+  `NIRU_NO_SHM=1`) the old path, the same pixels.
+
 ## 0.29.0 (2026-12-15)
 
 haxxrain smooth on a laptop's power saver, and `haxxrain-calm`. Built on
