@@ -1118,6 +1118,8 @@ fn main() {
         // --preview SCENE shows that scene without changing the setting.
         "--preview" | "" => match config::Config::load() {
             Ok(mut cfg) => {
+                // `follow_lock = true`: the lock's look, when it has a scene.
+                cfg.follow_the_lock();
                 let coverage = if arg == "--preview" {
                     core::Coverage::One
                 } else {

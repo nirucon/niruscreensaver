@@ -32,7 +32,8 @@ Keys for --set:
   dismiss_on_motion  true or false
   battery_saver      true or false (the dark scene on battery)
   afkclock.style     vfd, amber, flip or accent (the afkclock scene)
-  afkclock.afk       true or false (the time away under the afkclock)";
+  afkclock.afk       true or false (the time away under the afkclock)
+  follow_lock        true or false (the lock's look when it has a scene)";
 
 /// The keys `--set` accepts and what kind of value each one takes.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -44,7 +45,7 @@ enum Kind {
     List,
 }
 
-const KEYS: [(&str, Kind); 13] = [
+const KEYS: [(&str, Kind); 14] = [
     ("scene", Kind::Word),
     ("layout", Kind::Word),
     ("visual", Kind::Word),
@@ -58,6 +59,7 @@ const KEYS: [(&str, Kind); 13] = [
     ("battery_saver", Kind::Switch),
     ("afkclock.style", Kind::Word),
     ("afkclock.afk", Kind::Switch),
+    ("follow_lock", Kind::Switch),
 ];
 
 /// `name<TAB>on|off<TAB>shuffle|-<TAB>description`, one line per scene.
@@ -98,6 +100,7 @@ pub fn settings_lines(cfg: &Config) -> String {
         ("battery_saver", on(cfg.battery_saver).into()),
         ("afkclock.style", cfg.afkclock.style.as_str().to_string()),
         ("afkclock.afk", on(cfg.afkclock.afk).into()),
+        ("follow_lock", on(cfg.follow_lock).into()),
     ]
     .iter()
     .map(|(k, v)| format!("{k}\t{v}\n"))

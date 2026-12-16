@@ -3,6 +3,16 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## Unreleased
+
+### Added
+
+- `follow_lock = false`: when true and NIRULOCK's layout has a matching
+  scene (ascii-cava and ascii: `ascii`, demo: `c64`, hifi, board, noir,
+  haxxrain, haxxrain-calm, afkclock), the saver shows it with the lock's own
+  table for it (`[afkclock]` from lock.toml). Also `--set follow_lock`,
+  `--settings` and `--config`.
+
 ## 0.31.0 (2026-12-16)
 
 ### Added

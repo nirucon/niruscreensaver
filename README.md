@@ -247,10 +247,20 @@ show_hostname = false           # true: show the machine name under the clock
 battery_saver = false           # true: the still dark scene on battery
 quote_runes = true              # runic layout: a Hávamál stanza in runes over its Latin text
 
+follow_lock = false             # true: the lock's look when its layout has a scene (see under the block)
+
 [afkclock]
 style = "vfd"                   # vfd, amber, flip (split-flap cards) or accent
 afk = true                      # false: no AFK 00:42 under the clock
 ```
+
+**Following the lock's look.** With `follow_lock = true` the saver shows the scene that matches NIRULOCK's
+layout in lock.toml, with the lock's own settings for it, so the saver and
+the lock look the same and the step from one to the other is quiet:
+`ascii-cava` and `ascii` give `ascii`, `demo` gives `c64`, and `hifi`,
+`board`, `noir`, `haxxrain`, `haxxrain-calm` and `afkclock` give the scene
+of the same name (`[afkclock]` is read from lock.toml). Any other lock
+layout leaves `scene` as it is. Off by default.
 
 **Fonts.** The text is Nirufont Mono when it is installed, else JetBrains
 Mono or DejaVu Sans Mono; the `cava` layout's quotes are Nirufont Sans. A
