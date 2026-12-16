@@ -1,7 +1,7 @@
 //! The scenes besides the clock: `photos`, `dark`, `dark-sid`, `ascii` and
 //! `ascii-sid` (the last two in [`ascii`]), `demo` (in [`demo`]), `c64`
 //! and `c64-sid` (in [`c64`]), `hifi`, `board` and `noir` (in
-//! [`vintage`]), and `haxxrain` (in [`haxxrain`]).
+//! [`vintage`]), `haxxrain` (in [`haxxrain`]) and `afkclock` (in [`afk`]).
 //!
 //! They share the clock's window, grabs, monitors and dismissal (any key or
 //! click, the swallowed release, `dismiss_on_motion`) and its power rule:
@@ -35,6 +35,7 @@ use x11rb::connection::{Connection, RequestConnection};
 use x11rb::protocol::xproto::*;
 use x11rb::protocol::Event;
 
+mod afk;
 mod ascii;
 mod c64;
 mod demo;
@@ -122,6 +123,7 @@ pub fn run(
         Scene::Hifi | Scene::Board | Scene::Noir => {
             Box::new(vintage::Vintage::new(&cfg, &text, &surface, scene))
         }
+        Scene::AfkClock => Box::new(afk::AfkClock::new(&cfg, &surface)),
         Scene::Haxxrain | Scene::HaxxrainCalm => Box::new(haxxrain::Haxxrain::new(
             &cfg,
             &text,

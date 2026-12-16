@@ -38,6 +38,11 @@
 #               then; the logo moves every 150 seconds; silent
 #   "haxxrain-calm"  haxxrain without the bands of text: the rain, the logo
 #               and the clock under it, moving every 150 seconds; silent
+#   "afkclock"  NIRUX afkclock: a big segment clock in dim phosphor
+#               (scanlines, faint unlit segments, a blinking colon), the
+#               time away under it (AFK 00:42) and the NIRUX logo above;
+#               style and time away in [afkclock] below; silent, and it
+#               draws only what changes
 #   "shuffle"   one of the scenes in `shuffle`, a new pick every time
 scene = "clock"
 shuffle = ["clock", "photos", "dark"]
@@ -117,6 +122,15 @@ show_hostname = false
 # On battery (NIRUWM's frugal mode) the chosen scene runs as on the charger.
 # true shows the still dark scene on battery instead, without music.
 battery_saver = false
+
+# The afkclock scene.
+[afkclock]
+# vfd (the default): cyan green, like a vacuum fluorescent display.
+# amber: amber phosphor. flip: split-flap cards that turn over when the
+# minute changes. accent: phosphor in the theme's accent colour.
+style = "vfd"
+# The time away under the clock, AFK HH:MM. false hides it.
+afk = true
 
 [palette]
 background = "000000"

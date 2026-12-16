@@ -21,7 +21,7 @@ NIRULOCK's job.
 ## Features
 
 - Fifteen scenes: `clock` (default), `photos`, `dark`, `dark-sid`, `ascii`,
-  `ascii-sid`, `demo`, `c64`, `c64-sid`, `hifi`, `board`, `noir`, `haxxrain`, `haxxrain-calm` and `shuffle`, chosen in `screensaver.toml`, with `niruscreensaver --set scene
+  `ascii-sid`, `demo`, `c64`, `c64-sid`, `hifi`, `board`, `noir`, `haxxrain`, `haxxrain-calm`, `afkclock` and `shuffle`, chosen in `screensaver.toml`, with `niruscreensaver --set scene
   NAME` or in the launcher (NIRUX Settings, then Screensaver).
 - Five clock layouts: `cava` (default), `minimal`, `terminal`, `runic` and `corner`.
 - `visual = "auto"`: the CAVA spectrum only while music plays, otherwise a
@@ -89,6 +89,7 @@ niruscreensaver --config    # print the effective settings; exit 1 on a bad valu
 niruscreensaver --list      # the scenes, the chosen one and the shuffle list
 niruscreensaver --settings  # the settings the launcher's Screensaver view shows
 niruscreensaver --set scene photos         # change one setting, comments kept
+niruscreensaver --set afkclock.style flip  # a key in a table: TABLE.KEY
 niruscreensaver --shuffle toggle dark-sid  # add or remove a scene from shuffle
 niruscreensaver --version
 ```
@@ -119,6 +120,7 @@ saver stays above the bars and every other window. Any key or click dismisses it
 | `noir` | A 1940s film noir room in black and white (NIRULOCK's `noir`): rain runs down the window, the blinds throw their stripes, a passing car's lights sweep across now and then, a quote is typed out on the wall, film grain and a vignette; the clock below; silent |
 | `haxxrain` | NIRUX haxxrain (NIRULOCK's `haxxrain` without the prompt): binary rain whose bits are real ASCII (NIRUX, A MINIMAL X11 DESKTOP, the clock, the time away such as AFK 17 MIN counted from the last input) in the theme's accent behind the chrome NIRUX logo; now and then a band resolves into plain text in the retro font that glides by; the logo dissolves into the rain and forms again elsewhere every 150 seconds (burn-in protection); silent |
 | `haxxrain-calm` | NIRUX haxxrain calm: the same rain and chrome logo without the bands of text, the clock (HH:MM) under the logo, moving with it every 150 seconds; silent |
+| `afkclock` | NIRUX afkclock (NIRULOCK's `afkclock` without the prompt): a big segment clock in dim phosphor (scanlines, faint unlit segments, a blinking colon), the time away under it (AFK 00:42) and the chrome NIRUX logo above; `[afkclock] style` is `vfd` (default), `amber`, `flip` (split-flap cards that turn on the minute) or `accent`, `afk = false` hides the time away; draws only what changes, moves a few pixels every ten minutes; silent |
 | `shuffle` | One of the scenes in `shuffle` (default `clock`, `photos` and `dark`; `demo` and the others can be added), a new pick every time |
 
 `photos` reads PNG and JPEG files two folder levels deep. When a picture
@@ -227,7 +229,7 @@ Settings live in `~/.config/niruui/screensaver.toml` (XDG respected); see
 in `~/.config/niruwm/config.toml`; `[palette]` overrides affect content only.
 
 ```toml
-scene = "clock"                 # clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm, shuffle
+scene = "clock"                 # clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm, afkclock, shuffle
 shuffle = ["clock", "photos", "dark"]
 photos_folder = "~/Pictures/Wallpapers/NIRU"
 photos_seconds = 20             # 5 to 3600
@@ -244,6 +246,10 @@ reduced_motion = false          # true: no fades
 show_hostname = false           # true: show the machine name under the clock
 battery_saver = false           # true: the still dark scene on battery
 quote_runes = true              # runic layout: a Hávamál stanza in runes over its Latin text
+
+[afkclock]
+style = "vfd"                   # vfd, amber, flip (split-flap cards) or accent
+afk = true                      # false: no AFK 00:42 under the clock
 ```
 
 **Fonts.** The text is Nirufont Mono when it is installed, else JetBrains

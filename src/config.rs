@@ -72,12 +72,15 @@ pub enum Scene {
     /// NIRUX haxxrain calm: haxxrain without the decoded bands, the clock
     /// under the logo.
     HaxxrainCalm,
+    /// NIRUX afkclock: a big segment clock in dim phosphor, the time away
+    /// under it, see `crate::scenes::afk`.
+    AfkClock,
     Shuffle,
 }
 
 impl Scene {
     /// Every scene, in the order the picker lists them.
-    pub const ALL: [Scene; 15] = [
+    pub const ALL: [Scene; 16] = [
         Scene::Clock,
         Scene::Photos,
         Scene::Dark,
@@ -92,6 +95,7 @@ impl Scene {
         Scene::Noir,
         Scene::Haxxrain,
         Scene::HaxxrainCalm,
+        Scene::AfkClock,
         Scene::Shuffle,
     ];
 
@@ -111,6 +115,7 @@ impl Scene {
             "noir" => Some(Self::Noir),
             "haxxrain" => Some(Self::Haxxrain),
             "haxxrain-calm" => Some(Self::HaxxrainCalm),
+            "afkclock" => Some(Self::AfkClock),
             "shuffle" => Some(Self::Shuffle),
             _ => None,
         }
@@ -132,6 +137,7 @@ impl Scene {
             Self::Noir => "noir",
             Self::Haxxrain => "haxxrain",
             Self::HaxxrainCalm => "haxxrain-calm",
+            Self::AfkClock => "afkclock",
             Self::Shuffle => "shuffle",
         }
     }
@@ -158,6 +164,7 @@ impl Scene {
             Self::Noir => "A 1940s film noir room: rain on the window, blinds, a typed quote, the clock; silent",
             Self::Haxxrain => "NIRUX haxxrain: binary rain behind the chrome NIRUX logo, decoded text gliding by; silent",
             Self::HaxxrainCalm => "NIRUX haxxrain calm: the binary rain and the chrome NIRUX logo with the clock under it, no text gliding by; silent",
+            Self::AfkClock => "NIRUX afkclock: a big segment clock in dim phosphor (vfd, amber, flip or accent), the time away under it, the NIRUX logo; silent",
             Self::Shuffle => "Another scene from the shuffle list every time",
         }
     }
@@ -228,6 +235,8 @@ pub struct Config {
     /// show the still dark scene instead of the chosen one. Off by default:
     /// the chosen scene runs on battery as it does on the charger.
     pub battery_saver: bool,
+    /// `[afkclock]`: the afkclock scene's style and time away.
+    pub afkclock: crate::afkclock::Settings,
     pub palette: palette::Palette,
 }
 
@@ -427,6 +436,7 @@ impl Default for Config {
             reduced_motion: false,
             show_hostname: false,
             battery_saver: false,
+            afkclock: crate::afkclock::Settings::default(),
             palette: palette::Palette::default(),
         }
     }
@@ -498,6 +508,7 @@ const KNOWN_KEYS: &[&str] = &[
     "reduced_motion",
     "show_hostname",
     "battery_saver",
+    "afkclock",
     "palette",
 ];
 
@@ -805,6 +816,9 @@ impl Config {
         if let Some(enabled) = check.boolean(v, "battery_saver") {
             cfg.battery_saver = enabled;
         }
+        let (afkclock, problems) = crate::afkclock::Settings::from_value(v);
+        cfg.afkclock = afkclock;
+        check.problems.extend(problems);
         if let Some(x) = v.get("palette") {
             match x.as_table() {
                 Some(t) => {
@@ -961,13 +975,13 @@ mod tests {
             .to_string();
         assert_eq!(
             e,
-            "shuffle = [\"aurora\"]: must be a list of one or more of clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain or haxxrain-calm"
+            "shuffle = [\"aurora\"]: must be a list of one or more of clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm or afkclock"
         );
         let e = Config::check_text("scene = \"aurora\"")
             .unwrap_err()
             .to_string();
         assert!(
-            e.ends_with("ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm or shuffle"),
+            e.ends_with("ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm, afkclock or shuffle"),
             "{e}"
         );
         assert!(Scene::Demo.description().contains("NIRUDEMO"));

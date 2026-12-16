@@ -19,7 +19,8 @@ Usage: niruscreensaver --list
        niruscreensaver --shuffle add|remove|toggle SCENE
 
 Keys for --set:
-  scene              clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid or shuffle
+  scene              clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid,
+                     hifi, board, noir, haxxrain, haxxrain-calm, afkclock or shuffle
   layout             cava, minimal, terminal, runic or corner (the clock scene)
   visual             auto, music, cava, quotes or none (the clock scene)
   shuffle            scenes separated by commas, such as clock,photos,dark
@@ -29,7 +30,9 @@ Keys for --set:
   reduced_motion     true or false
   show_hostname      true or false
   dismiss_on_motion  true or false
-  battery_saver      true or false (the dark scene on battery)";
+  battery_saver      true or false (the dark scene on battery)
+  afkclock.style     vfd, amber, flip or accent (the afkclock scene)
+  afkclock.afk       true or false (the time away under the afkclock)";
 
 /// The keys `--set` accepts and what kind of value each one takes.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -41,7 +44,7 @@ enum Kind {
     List,
 }
 
-const KEYS: [(&str, Kind); 11] = [
+const KEYS: [(&str, Kind); 13] = [
     ("scene", Kind::Word),
     ("layout", Kind::Word),
     ("visual", Kind::Word),
@@ -53,6 +56,8 @@ const KEYS: [(&str, Kind); 11] = [
     ("show_hostname", Kind::Switch),
     ("dismiss_on_motion", Kind::Switch),
     ("battery_saver", Kind::Switch),
+    ("afkclock.style", Kind::Word),
+    ("afkclock.afk", Kind::Switch),
 ];
 
 /// `name<TAB>on|off<TAB>shuffle|-<TAB>description`, one line per scene.
@@ -91,6 +96,8 @@ pub fn settings_lines(cfg: &Config) -> String {
         ("show_hostname", on(cfg.show_hostname).into()),
         ("dismiss_on_motion", on(cfg.dismiss_on_motion).into()),
         ("battery_saver", on(cfg.battery_saver).into()),
+        ("afkclock.style", cfg.afkclock.style.as_str().to_string()),
+        ("afkclock.afk", on(cfg.afkclock.afk).into()),
     ]
     .iter()
     .map(|(k, v)| format!("{k}\t{v}\n"))
@@ -110,6 +117,7 @@ fn value_for(key: &str, value: &str) -> Result<toml_edit::Value> {
             let word = match key {
                 "scene" => Scene::parse(value).map(Scene::as_str),
                 "layout" => Layout::parse(value).map(Layout::as_str),
+                "afkclock.style" => crate::afkclock::Style::parse(value).map(|s| s.as_str()),
                 _ => crate::visual::Mode::parse(value).map(crate::visual::Mode::as_str),
             }
             .ok_or_else(|| format!("{value:?} is not a {key}\n{USAGE}"))?;
@@ -141,7 +149,24 @@ fn value_for(key: &str, value: &str) -> Result<toml_edit::Value> {
 pub fn with_setting(text: &str, key: &str, value: &str) -> Result<String> {
     let mut document: toml_edit::DocumentMut = text.parse().map_err(|e| format!("{e}"))?;
     let value = value_for(key, value)?;
-    match document.get_mut(key).and_then(|item| item.as_value_mut()) {
+    // `table.key`: the key in its table, made when missing.
+    let (table, key) = match key.split_once('.') {
+        Some((table, key)) => {
+            if document.get(table).is_none() {
+                document.insert(table, toml_edit::table());
+            }
+            let t = document
+                .get_mut(table)
+                .and_then(|item| item.as_table_like_mut())
+                .ok_or_else(|| format!("{table} must be a table"))?;
+            (t, key)
+        }
+        None => (
+            document.as_table_mut() as &mut dyn toml_edit::TableLike,
+            key,
+        ),
+    };
+    match table.get_mut(key).and_then(|item| item.as_value_mut()) {
         // Keep the comment after the value, if any.
         Some(old) => {
             let decor = old.decor().clone();
@@ -149,7 +174,7 @@ pub fn with_setting(text: &str, key: &str, value: &str) -> Result<String> {
             *old.decor_mut() = decor;
         }
         None => {
-            document.insert(key, toml_edit::Item::Value(value));
+            table.insert(key, toml_edit::Item::Value(value));
         }
     }
     checked(document)
@@ -246,6 +271,22 @@ mod tests {
         assert_eq!(text.trim(), "reduced_motion = true");
         let text = with_setting("", "shuffle", "dark, photos").unwrap();
         assert_eq!(text.trim(), "shuffle = [\"dark\", \"photos\"]");
+    }
+
+    #[test]
+    fn the_afkclock_table_is_set_and_listed() {
+        let text = with_setting("scene = \"afkclock\"\n", "afkclock.style", "FLIP").unwrap();
+        assert!(text.contains("[afkclock]\nstyle = \"flip\""), "{text}");
+        let text = with_setting(&text, "afkclock.afk", "off").unwrap();
+        assert!(text.contains("afk = false"), "{text}");
+        let text = with_setting(&text, "afkclock.style", "amber").unwrap();
+        assert_eq!(text.matches("style").count(), 1, "{text}");
+        assert!(with_setting("", "afkclock.style", "nixie").is_err());
+        let cfg = Config::check_text(&text).unwrap();
+        let lines = settings_lines(&cfg);
+        assert!(
+            lines.contains("afkclock.style\tamber\n") && lines.contains("afkclock.afk\tfalse\n")
+        );
     }
 
     #[test]

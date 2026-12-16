@@ -3,6 +3,31 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.31.0 (2026-12-16)
+
+### Added
+
+- **The afkclock scene** (`scene = "afkclock"`, "NIRUX afkclock"):
+  NIRULOCK 0.48's afkclock layout without the prompt. A big segment clock in
+  dim phosphor (scanlines, glow, faint unlit segments, the colon blinking
+  once a second), the time away under it (`AFK 00:42`, from the last real
+  input) and the chrome NIRUX logo above. Also in the shuffle list.
+- `[afkclock]` in screensaver.toml: `style` (`vfd`, the default, `amber`,
+  `flip` or `accent`) and `afk` (true). `niruscreensaver --set` takes
+  `afkclock.style` and `afkclock.afk`, and `--settings` lists them for
+  NIRULAUNCHER's Screensaver view.
+- `src/afkclock.rs` is shared verbatim with NIRULOCK; `tests/twin-drift.sh`
+  compares it as well as `src/runes.rs`.
+
+### Performance
+
+- Only what changes is drawn (the colon twice a second, the digits and the
+  time away once a minute, a turning card for 0.42 s); still once a minute
+  with `reduced_motion`. Private Xvfb 1920x1200, 25 % of a core, 3 x 20 s:
+  afkclock 0.2 to 0.5 % CPU and 2.0 to 2.5 wakeups a second, at most one late
+  frame; haxxrain-calm 2.6 to 3.9 % and 18 to 27, 30 to 86 late of 345.
+  A minute with turning cards (flip, 65 s): 0.48 %, 18 card frames, 2 late.
+
 ## 0.30.0 (2026-12-15)
 
 ### Changed

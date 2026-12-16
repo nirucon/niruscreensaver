@@ -14,6 +14,7 @@
 //! niruscreensaver --set K V     change a setting in screensaver.toml
 //! ```
 
+mod afkclock;
 mod config;
 mod core;
 mod editor;
@@ -1136,6 +1137,7 @@ fn main() {
                             | config::Scene::Noir
                             | config::Scene::Haxxrain
                             | config::Scene::HaxxrainCalm
+                            | config::Scene::AfkClock
                     ) {
                         cfg.scene = config::Scene::Dark;
                     }
