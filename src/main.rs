@@ -1138,6 +1138,7 @@ fn main() {
                             | config::Scene::Haxxrain
                             | config::Scene::HaxxrainCalm
                             | config::Scene::AfkClock
+                            | config::Scene::Ready
                     ) {
                         cfg.scene = config::Scene::Dark;
                     }

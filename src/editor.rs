@@ -10,6 +10,7 @@
 
 use crate::config::{self, Config, Layout, Scene};
 use crate::Result;
+use nirukit::retro::ready;
 use std::fs;
 
 pub const USAGE: &str = "\
@@ -20,7 +21,8 @@ Usage: niruscreensaver --list
 
 Keys for --set:
   scene              clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid,
-                     hifi, board, noir, haxxrain, haxxrain-calm, afkclock or shuffle
+                     hifi, board, noir, haxxrain, haxxrain-calm, afkclock, ready
+                     or shuffle
   layout             cava, minimal, terminal, runic or corner (the clock scene)
   visual             auto, music, cava, quotes or none (the clock scene)
   shuffle            scenes separated by commas, such as clock,photos,dark
@@ -32,7 +34,14 @@ Keys for --set:
   dismiss_on_motion  true or false
   battery_saver      true or false (the dark scene on battery)
   afkclock.style     vfd, amber, flip or accent (the afkclock scene)
-  afkclock.afk       true or false (the time away under the afkclock)";
+  afkclock.afk       true or false (the time away under the afkclock)
+  ready.palette      theme, classic, amber, green or mono (the ready scene)
+  ready.border       off, narrow or wide
+  ready.crt          off, subtle or strong
+  ready.logo         true or false
+  ready.afk          true or false (the time away the program prints)
+  ready.banner       the first line, at most 38 characters (empty: NIRUX BASIC)
+  ready.real_figures true or false (this machine's memory and uptime)";
 
 /// The keys `--set` accepts and what kind of value each one takes.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -44,7 +53,7 @@ enum Kind {
     List,
 }
 
-const KEYS: [(&str, Kind); 13] = [
+const KEYS: [(&str, Kind); 20] = [
     ("scene", Kind::Word),
     ("layout", Kind::Word),
     ("visual", Kind::Word),
@@ -58,6 +67,13 @@ const KEYS: [(&str, Kind); 13] = [
     ("battery_saver", Kind::Switch),
     ("afkclock.style", Kind::Word),
     ("afkclock.afk", Kind::Switch),
+    ("ready.palette", Kind::Word),
+    ("ready.border", Kind::Word),
+    ("ready.crt", Kind::Word),
+    ("ready.logo", Kind::Switch),
+    ("ready.afk", Kind::Switch),
+    ("ready.banner", Kind::Path),
+    ("ready.real_figures", Kind::Switch),
 ];
 
 /// `name<TAB>on|off<TAB>shuffle|-<TAB>description`, one line per scene.
@@ -98,6 +114,13 @@ pub fn settings_lines(cfg: &Config) -> String {
         ("battery_saver", on(cfg.battery_saver).into()),
         ("afkclock.style", cfg.afkclock.style.as_str().to_string()),
         ("afkclock.afk", on(cfg.afkclock.afk).into()),
+        ("ready.palette", cfg.ready.palette.as_str().to_string()),
+        ("ready.border", cfg.ready.border.as_str().to_string()),
+        ("ready.crt", cfg.ready.crt.as_str().to_string()),
+        ("ready.logo", on(cfg.ready.logo).into()),
+        ("ready.afk", on(cfg.ready.afk).into()),
+        ("ready.banner", cfg.ready.banner.clone()),
+        ("ready.real_figures", on(cfg.ready.real_figures).into()),
     ]
     .iter()
     .map(|(k, v)| format!("{k}\t{v}\n"))
@@ -118,6 +141,9 @@ fn value_for(key: &str, value: &str) -> Result<toml_edit::Value> {
                 "scene" => Scene::parse(value).map(Scene::as_str),
                 "layout" => Layout::parse(value).map(Layout::as_str),
                 "afkclock.style" => crate::afkclock::Style::parse(value).map(|s| s.as_str()),
+                "ready.palette" => ready::Colours::parse(value).map(ready::Colours::as_str),
+                "ready.border" => ready::Border::parse(value).map(ready::Border::as_str),
+                "ready.crt" => ready::Crt::parse(value).map(ready::Crt::as_str),
                 _ => crate::visual::Mode::parse(value).map(crate::visual::Mode::as_str),
             }
             .ok_or_else(|| format!("{value:?} is not a {key}\n{USAGE}"))?;

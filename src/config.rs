@@ -75,12 +75,15 @@ pub enum Scene {
     /// NIRUX afkclock: a big segment clock in dim phosphor, the time away
     /// under it, see `crate::scenes::afk`.
     AfkClock,
+    /// NIRUX ready: an 8-bit start screen that types a small program,
+    /// see `crate::scenes::ready`.
+    Ready,
     Shuffle,
 }
 
 impl Scene {
     /// Every scene, in the order the picker lists them.
-    pub const ALL: [Scene; 16] = [
+    pub const ALL: [Scene; 17] = [
         Scene::Clock,
         Scene::Photos,
         Scene::Dark,
@@ -96,6 +99,7 @@ impl Scene {
         Scene::Haxxrain,
         Scene::HaxxrainCalm,
         Scene::AfkClock,
+        Scene::Ready,
         Scene::Shuffle,
     ];
 
@@ -116,6 +120,7 @@ impl Scene {
             "haxxrain" => Some(Self::Haxxrain),
             "haxxrain-calm" => Some(Self::HaxxrainCalm),
             "afkclock" => Some(Self::AfkClock),
+            "ready" => Some(Self::Ready),
             "shuffle" => Some(Self::Shuffle),
             _ => None,
         }
@@ -138,6 +143,7 @@ impl Scene {
             Self::Haxxrain => "haxxrain",
             Self::HaxxrainCalm => "haxxrain-calm",
             Self::AfkClock => "afkclock",
+            Self::Ready => "ready",
             Self::Shuffle => "shuffle",
         }
     }
@@ -165,6 +171,7 @@ impl Scene {
             Self::Haxxrain => "NIRUX haxxrain: binary rain behind the chrome NIRUX logo, decoded text gliding by; silent",
             Self::HaxxrainCalm => "NIRUX haxxrain calm: the binary rain and the chrome NIRUX logo with the clock under it, no text gliding by; silent",
             Self::AfkClock => "NIRUX afkclock: a big segment clock in dim phosphor (vfd, amber, flip or accent), the time away under it, the NIRUX logo; silent",
+            Self::Ready => "NIRUX ready: an 8-bit start screen that types LIST and RUN once a minute, the time, the time away and the day's quote; silent",
             Self::Shuffle => "Another scene from the shuffle list every time",
         }
     }
@@ -237,6 +244,8 @@ pub struct Config {
     pub battery_saver: bool,
     /// `[afkclock]`: the afkclock scene's style and time away.
     pub afkclock: crate::afkclock::Settings,
+    /// `[ready]`: the ready scene's colours, border, CRT and lines.
+    pub ready: nirukit::retro::ready::Settings,
     pub palette: palette::Palette,
 }
 
@@ -437,6 +446,7 @@ impl Default for Config {
             show_hostname: false,
             battery_saver: false,
             afkclock: crate::afkclock::Settings::default(),
+            ready: nirukit::retro::ready::Settings::default(),
             palette: palette::Palette::default(),
         }
     }
@@ -509,6 +519,7 @@ const KNOWN_KEYS: &[&str] = &[
     "show_hostname",
     "battery_saver",
     "afkclock",
+    "ready",
     "palette",
 ];
 
@@ -819,6 +830,9 @@ impl Config {
         let (afkclock, problems) = crate::afkclock::Settings::from_value(v);
         cfg.afkclock = afkclock;
         check.problems.extend(problems);
+        let (ready, problems) = nirukit::retro::ready::Settings::from_value(v);
+        cfg.ready = ready;
+        check.problems.extend(problems);
         if let Some(x) = v.get("palette") {
             match x.as_table() {
                 Some(t) => {
@@ -975,13 +989,13 @@ mod tests {
             .to_string();
         assert_eq!(
             e,
-            "shuffle = [\"aurora\"]: must be a list of one or more of clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm or afkclock"
+            "shuffle = [\"aurora\"]: must be a list of one or more of clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm, afkclock or ready"
         );
         let e = Config::check_text("scene = \"aurora\"")
             .unwrap_err()
             .to_string();
         assert!(
-            e.ends_with("ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm, afkclock or shuffle"),
+            e.ends_with("ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm, afkclock, ready or shuffle"),
             "{e}"
         );
         assert!(Scene::Demo.description().contains("NIRUDEMO"));
