@@ -3,14 +3,26 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
-## Unreleased
+## 0.32.0 (2026-12-16)
 
 ### Added
 
+- **The ready scene** (`scene = "ready"`, "NIRUX ready", also in
+  `shuffle`): NIRULOCK's `ready` layout without the prompt, from NIRUKIT
+  0.15.0 (`nirukit::retro::ready`). An 8-bit start screen that types `LIST`
+  (a small program) and `RUN` once a minute: the time, the time away and
+  the day's quote (the same all day, from `quotes`), then `READY.` and a
+  blinking cursor. `[ready]` with the lock's keys (`palette`, `border`,
+  `crt`, `logo`, `afk`, `banner`, `real_figures`), also through `--set`
+  and `--settings`. Pixel-identical to the lock above its prompt, so the
+  lock follows without a jump; with `follow_lock` it takes lock.toml's
+  `[ready]`. Silent; only the changed text cells are drawn; with reduced
+  motion the program appears at once once a minute.
+
 - `follow_lock = false`: when true and NIRULOCK's layout has a matching
   scene (ascii-cava and ascii: `ascii`, demo: `c64`, hifi, board, noir,
-  haxxrain, haxxrain-calm, afkclock), the saver shows it with the lock's own
-  table for it (`[afkclock]` from lock.toml). Also `--set follow_lock`,
+  haxxrain, haxxrain-calm, afkclock, ready), the saver shows it with the lock's
+  own table for it (`[afkclock]` or `[ready]` from lock.toml). Also `--set follow_lock`,
   `--settings` and `--config`.
 
 ## 0.31.0 (2026-12-16)

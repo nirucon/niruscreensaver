@@ -20,8 +20,8 @@ NIRULOCK's job.
 
 ## Features
 
-- Fifteen scenes: `clock` (default), `photos`, `dark`, `dark-sid`, `ascii`,
-  `ascii-sid`, `demo`, `c64`, `c64-sid`, `hifi`, `board`, `noir`, `haxxrain`, `haxxrain-calm`, `afkclock` and `shuffle`, chosen in `screensaver.toml`, with `niruscreensaver --set scene
+- Sixteen scenes: `clock` (default), `photos`, `dark`, `dark-sid`, `ascii`,
+  `ascii-sid`, `demo`, `c64`, `c64-sid`, `hifi`, `board`, `noir`, `haxxrain`, `haxxrain-calm`, `afkclock`, `ready` and `shuffle`, chosen in `screensaver.toml`, with `niruscreensaver --set scene
   NAME` or in the launcher (NIRUX Settings, then Screensaver).
 - Five clock layouts: `cava` (default), `minimal`, `terminal`, `runic` and `corner`.
 - `visual = "auto"`: the CAVA spectrum only while music plays, otherwise a
@@ -121,6 +121,7 @@ saver stays above the bars and every other window. Any key or click dismisses it
 | `haxxrain` | NIRUX haxxrain (NIRULOCK's `haxxrain` without the prompt): binary rain whose bits are real ASCII (NIRUX, A MINIMAL X11 DESKTOP, the clock, the time away such as AFK 17 MIN counted from the last input) in the theme's accent behind the chrome NIRUX logo; now and then a band resolves into plain text in the retro font that glides by; the logo dissolves into the rain and forms again elsewhere every 150 seconds (burn-in protection); silent |
 | `haxxrain-calm` | NIRUX haxxrain calm: the same rain and chrome logo without the bands of text, the clock (HH:MM) under the logo, moving with it every 150 seconds; silent |
 | `afkclock` | NIRUX afkclock (NIRULOCK's `afkclock` without the prompt): a big segment clock in dim phosphor (scanlines, faint unlit segments, a blinking colon), the time away under it (AFK 00:42) and the chrome NIRUX logo above; `[afkclock] style` is `vfd` (default), `amber`, `flip` (split-flap cards that turn on the minute) or `accent`, `afk = false` hides the time away; draws only what changes, moves a few pixels every ten minutes; silent |
+| `ready` | NIRUX ready (NIRULOCK's `ready` without the prompt): an original 8-bit home computer start screen, a border in the theme's accent, the NIRUX logo in block graphics, `**** NIRUX BASIC V0.15 ****` and `READY.`; once a minute it types `LIST` (a small program) and `RUN`, which prints the time, the time away and the day's quote (from `quotes`), then `READY.` and a blinking cursor, scrolling like the old machines; `[ready]` has `palette` (theme, classic, amber, green, mono), `border` (off, narrow, wide), `crt` (off, subtle, strong), `logo`, `afk`, `banner` and `real_figures`; draws only the changed text cells, pixel-identical to the lock above its prompt so the lock follows without a jump; silent |
 | `shuffle` | One of the scenes in `shuffle` (default `clock`, `photos` and `dark`; `demo` and the others can be added), a new pick every time |
 
 `photos` reads PNG and JPEG files two folder levels deep. When a picture
@@ -229,7 +230,7 @@ Settings live in `~/.config/niruui/screensaver.toml` (XDG respected); see
 in `~/.config/niruwm/config.toml`; `[palette]` overrides affect content only.
 
 ```toml
-scene = "clock"                 # clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm, afkclock, shuffle
+scene = "clock"                 # clock, photos, dark, dark-sid, ascii, ascii-sid, demo, c64, c64-sid, hifi, board, noir, haxxrain, haxxrain-calm, afkclock, ready, shuffle
 shuffle = ["clock", "photos", "dark"]
 photos_folder = "~/Pictures/Wallpapers/NIRU"
 photos_seconds = 20             # 5 to 3600

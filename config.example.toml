@@ -43,6 +43,10 @@
 #               time away under it (AFK 00:42) and the NIRUX logo above;
 #               style and time away in [afkclock] below; silent, and it
 #               draws only what changes
+#   "ready"     NIRUX ready: an 8-bit home computer start screen (a border,
+#               the NIRUX logo in block graphics, BASIC's banner and
+#               READY.) that types LIST and RUN once a minute: the time,
+#               the time away and the day's quote; [ready] below; silent
 #   "shuffle"   one of the scenes in `shuffle`, a new pick every time
 scene = "clock"
 shuffle = ["clock", "photos", "dark"]
@@ -125,8 +129,8 @@ battery_saver = false
 
 # Show the lock's look: when NIRULOCK's layout (lock.toml) has a matching scene
 # (ascii-cava and ascii: ascii, demo: c64, hifi, board, noir, haxxrain,
-# haxxrain-calm, afkclock), the saver shows that scene with the lock's own
-# settings for it ([afkclock] from lock.toml), so the saver and the lock look
+# haxxrain-calm, afkclock, ready), the saver shows that scene with the lock's
+# own settings for it ([afkclock] or [ready] from lock.toml), so they look
 # the same. Otherwise the scene above. Off by default.
 follow_lock = false
 
@@ -138,6 +142,24 @@ follow_lock = false
 style = "vfd"
 # The time away under the clock, AFK HH:MM. false hides it.
 afk = true
+
+# The ready scene (the same keys as NIRULOCK's [ready]).
+[ready]
+# theme (the default), classic (light blue on dark blue), amber, green, mono.
+palette = "theme"
+# off, narrow or wide (the default).
+border = "wide"
+# off (sharp pixels), subtle (the default: slight curvature, light
+# scanlines) or strong.
+crt = "subtle"
+# The NIRUX logo in block graphics at the top.
+logo = true
+# The time away the program prints.
+afk = true
+# The first line, at most 38 characters; empty: **** NIRUX BASIC V0.15 ****.
+banner = ""
+# true: this machine's memory and uptime instead of 64K RAM SYSTEM.
+real_figures = false
 
 [palette]
 background = "000000"
