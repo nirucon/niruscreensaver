@@ -246,6 +246,9 @@ pub struct Config {
     pub afkclock: crate::afkclock::Settings,
     /// `[ready]`: the ready scene's colours, border, CRT and lines.
     pub ready: nirukit::retro::ready::Settings,
+    /// Show the lock's look: when NIRULOCK's layout has a matching scene,
+    /// that scene with the lock's own settings for it. Off by default.
+    pub follow_lock: bool,
     pub palette: palette::Palette,
 }
 
@@ -447,6 +450,7 @@ impl Default for Config {
             battery_saver: false,
             afkclock: crate::afkclock::Settings::default(),
             ready: nirukit::retro::ready::Settings::default(),
+            follow_lock: false,
             palette: palette::Palette::default(),
         }
     }
@@ -520,6 +524,7 @@ const KNOWN_KEYS: &[&str] = &[
     "battery_saver",
     "afkclock",
     "ready",
+    "follow_lock",
     "palette",
 ];
 
@@ -578,6 +583,59 @@ impl Check {
             self.bad(key, x, "must be a whole number, 0 or more");
         }
         n.map(|n| n.min(100_000) as u32)
+    }
+}
+
+/// The scene that looks like NIRULOCK's layout `layout`, if there is one.
+/// NIRULOCK's default layout (`ascii-cava`) when it names none.
+pub fn scene_for_lock(layout: Option<&str>) -> Option<Scene> {
+    match layout.unwrap_or("ascii-cava").trim() {
+        "ascii-cava" | "ascii" => Some(Scene::Ascii),
+        "demo" => Some(Scene::C64),
+        "hifi" => Some(Scene::Hifi),
+        "board" => Some(Scene::Board),
+        "noir" => Some(Scene::Noir),
+        "haxxrain" => Some(Scene::Haxxrain),
+        "haxxrain-calm" => Some(Scene::HaxxrainCalm),
+        "afkclock" => Some(Scene::AfkClock),
+        "ready" => Some(Scene::Ready),
+        _ => None,
+    }
+}
+
+impl Config {
+    /// `follow_lock = true`: the lock's matching scene and its settings
+    /// from `lock` (lock.toml's contents), else nothing changes. Bad values
+    /// in lock.toml are NIRULOCK's to report; here they keep the defaults.
+    pub fn follow(&mut self, lock: &toml::Value) {
+        if !self.follow_lock {
+            return;
+        }
+        let layout = lock.get("layout").and_then(toml::Value::as_str);
+        let Some(scene) = scene_for_lock(layout) else {
+            return;
+        };
+        self.scene = scene;
+        if scene == Scene::AfkClock {
+            self.afkclock = crate::afkclock::Settings::from_value(lock).0;
+        }
+        if scene == Scene::Ready {
+            self.ready = nirukit::retro::ready::Settings::from_value(lock).0;
+        }
+    }
+
+    /// [`Config::follow`] with NIRULOCK's lock.toml beside this file (an
+    /// empty one when it is missing or unreadable: the lock's defaults).
+    pub fn follow_the_lock(&mut self) {
+        if !self.follow_lock {
+            return;
+        }
+        let path = config_file().with_file_name("lock.toml");
+        let lock = std::fs::read_to_string(path)
+            .ok()
+            .and_then(|text| text.parse::<toml::Value>().ok())
+            .unwrap_or_else(|| toml::Value::Table(Default::default()));
+        self.follow(&lock);
     }
 }
 
@@ -827,6 +885,9 @@ impl Config {
         if let Some(enabled) = check.boolean(v, "battery_saver") {
             cfg.battery_saver = enabled;
         }
+        if let Some(enabled) = check.boolean(v, "follow_lock") {
+            cfg.follow_lock = enabled;
+        }
         let (afkclock, problems) = crate::afkclock::Settings::from_value(v);
         cfg.afkclock = afkclock;
         check.problems.extend(problems);
@@ -898,7 +959,7 @@ impl Config {
 
     pub fn describe(&self) -> String {
         format!(
-            "config: {}\nidle after: {} min\nlock {} min later\ndisplay off: {} min after locking\nlegacy lock_timeout_minutes: {} (ignored)\naway text after: {} s\nclock size: {}\nfont: {}\nlayout: {}\nvisualizer: {}\nvisual: {}\nquotes: {}\nrune font: {}\nquote runes: {}\ndismiss on motion: {}\nshow media: {}\nreduced motion: {}\nshow hostname: {}\nbattery saver: {}\nscene: {}\nshuffle: {}\nphotos folder: {}\nphotos seconds: {}",
+            "config: {}\nidle after: {} min\nlock {} min later\ndisplay off: {} min after locking\nlegacy lock_timeout_minutes: {} (ignored)\naway text after: {} s\nclock size: {}\nfont: {}\nlayout: {}\nvisualizer: {}\nvisual: {}\nquotes: {}\nrune font: {}\nquote runes: {}\ndismiss on motion: {}\nshow media: {}\nreduced motion: {}\nshow hostname: {}\nbattery saver: {}\nfollow lock: {}\nscene: {}\nshuffle: {}\nphotos folder: {}\nphotos seconds: {}",
             config_file().display(),
             self.idle_minutes,
             self.lock_after_minutes,
@@ -922,6 +983,7 @@ impl Config {
             if self.reduced_motion { "on" } else { "off" },
             if self.show_hostname { "on" } else { "off" },
             if self.battery_saver { "on" } else { "off" },
+            if self.follow_lock { "on" } else { "off" },
             self.scene.as_str(),
             self.shuffle
                 .iter()
@@ -937,6 +999,58 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_lock_layouts_with_a_scene() {
+        assert_eq!(scene_for_lock(None), Some(Scene::Ascii));
+        assert_eq!(scene_for_lock(Some("ascii-cava")), Some(Scene::Ascii));
+        assert_eq!(scene_for_lock(Some("demo")), Some(Scene::C64));
+        for name in [
+            "hifi",
+            "board",
+            "noir",
+            "haxxrain",
+            "haxxrain-calm",
+            "afkclock",
+        ] {
+            assert_eq!(scene_for_lock(Some(name)).map(Scene::as_str), Some(name));
+        }
+        for name in [
+            "cava", "minimal", "bbs", "hacker", "jussi", "satie", "attract",
+        ] {
+            assert_eq!(scene_for_lock(Some(name)), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn follow_lock_takes_the_lock_scene_and_its_settings() {
+        let lock: toml::Value =
+            "layout = \"afkclock\"\n[afkclock]\nstyle = \"amber\"\nafk = false\n"
+                .parse()
+                .unwrap();
+        let mut off = Config::default();
+        off.follow(&lock);
+        assert_eq!(off.scene, Config::default().scene);
+        let v: toml::Value = "follow_lock = true\nscene = \"dark\"\n".parse().unwrap();
+        let mut on = Config::from_value(&v).unwrap();
+        assert!(on.follow_lock);
+        on.follow(&lock);
+        assert_eq!(on.scene, Scene::AfkClock);
+        assert_eq!(on.afkclock.style, crate::afkclock::Style::Amber);
+        assert!(!on.afkclock.afk);
+        let mut none = Config::from_value(&v).unwrap();
+        none.follow(&"layout = \"bbs\"\n".parse().unwrap());
+        assert_eq!(none.scene, Scene::Dark);
+        let mut ready = Config::from_value(&v).unwrap();
+        ready.follow(
+            &"layout = \"ready\"\n[ready]\npalette = \"amber\"\ncrt = \"off\"\n"
+                .parse()
+                .unwrap(),
+        );
+        assert_eq!(ready.scene, Scene::Ready);
+        assert_eq!(ready.ready.palette, nirukit::retro::ready::Colours::Amber);
+        assert_eq!(ready.ready.crt, nirukit::retro::ready::Crt::Off);
+    }
 
     #[test]
     fn spectrum_smoothing_defaults_to_calm_and_is_checked() {

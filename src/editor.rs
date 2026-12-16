@@ -41,7 +41,8 @@ Keys for --set:
   ready.logo         true or false
   ready.afk          true or false (the time away the program prints)
   ready.banner       the first line, at most 38 characters (empty: NIRUX BASIC)
-  ready.real_figures true or false (this machine's memory and uptime)";
+  ready.real_figures true or false (this machine's memory and uptime)
+  follow_lock        true or false (the lock's look when it has a scene)";
 
 /// The keys `--set` accepts and what kind of value each one takes.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -53,7 +54,7 @@ enum Kind {
     List,
 }
 
-const KEYS: [(&str, Kind); 20] = [
+const KEYS: [(&str, Kind); 21] = [
     ("scene", Kind::Word),
     ("layout", Kind::Word),
     ("visual", Kind::Word),
@@ -74,6 +75,7 @@ const KEYS: [(&str, Kind); 20] = [
     ("ready.afk", Kind::Switch),
     ("ready.banner", Kind::Path),
     ("ready.real_figures", Kind::Switch),
+    ("follow_lock", Kind::Switch),
 ];
 
 /// `name<TAB>on|off<TAB>shuffle|-<TAB>description`, one line per scene.
@@ -121,6 +123,7 @@ pub fn settings_lines(cfg: &Config) -> String {
         ("ready.afk", on(cfg.ready.afk).into()),
         ("ready.banner", cfg.ready.banner.clone()),
         ("ready.real_figures", on(cfg.ready.real_figures).into()),
+        ("follow_lock", on(cfg.follow_lock).into()),
     ]
     .iter()
     .map(|(k, v)| format!("{k}\t{v}\n"))

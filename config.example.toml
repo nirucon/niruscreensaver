@@ -123,6 +123,13 @@ show_hostname = false
 # true shows the still dark scene on battery instead, without music.
 battery_saver = false
 
+# Show the lock's look: when NIRULOCK's layout (lock.toml) has a matching scene
+# (ascii-cava and ascii: ascii, demo: c64, hifi, board, noir, haxxrain,
+# haxxrain-calm, afkclock), the saver shows that scene with the lock's own
+# settings for it ([afkclock] from lock.toml), so the saver and the lock look
+# the same. Otherwise the scene above. Off by default.
+follow_lock = false
+
 # The afkclock scene.
 [afkclock]
 # vfd (the default): cyan green, like a vacuum fluorescent display.
