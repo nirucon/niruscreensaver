@@ -136,7 +136,6 @@ impl Haxxrain {
         let facts = haxxrain::Facts {
             time: &time,
             afk: &afk,
-            away: &away,
             prompt: None,
         };
         let mut drawn = Vec::new();
@@ -150,6 +149,7 @@ impl Haxxrain {
                 scene.redraw_all();
             }
             let u = Instant::now();
+            scene.set_away(&away);
             let rects = scene.update(t, &facts);
             self.update_ms += u.elapsed().as_secs_f64() * 1e3;
             drawn.extend(upload.put(s, *x, *y, scene.picture(), &rects)?);
