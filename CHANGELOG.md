@@ -3,6 +3,18 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.34.0 (2026-12-19)
+
+### Added
+
+- haxxrain-calm: a steady line of the time away under the clock,
+  `AFK 00:42` as in afkclock, counted from the last input as before, in
+  the clock's font and a dimmer tone. It moves only with the logo and
+  the clock as one block (every 150 seconds, burn-in protection), never on
+  its own, and changes once a minute. With `reduced_motion` the scene
+  now also wakes on the clock's minute and the line's minute, not only
+  for the logo's move. NIRUKIT 0.16.0.
+
 ## 0.33.0 (2026-12-19)
 
 ### Changed

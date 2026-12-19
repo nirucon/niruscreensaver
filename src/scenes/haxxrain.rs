@@ -107,6 +107,12 @@ impl Haxxrain {
                     self.seed.wrapping_add(i as u32 * 0x9e37),
                     reduced,
                 );
+                // haxxrain-calm: the steady time-away line under the clock.
+                let scene = if self.calm {
+                    scene.with_afk_line()
+                } else {
+                    scene
+                };
                 ((i32::from(a.x), i32::from(a.y)), scene)
             })
             .collect();
@@ -124,10 +130,13 @@ impl Haxxrain {
             .max(self.last_t);
         self.last_t = t;
         let time = Local::now().format("%H:%M").to_string();
-        let afk = haxxrain::afk_text(haxxrain::now_unix().saturating_sub(self.last_input));
+        let away_seconds = haxxrain::now_unix().saturating_sub(self.last_input);
+        let afk = haxxrain::afk_text(away_seconds);
+        let away = haxxrain::afk_clock_text(away_seconds);
         let facts = haxxrain::Facts {
             time: &time,
             afk: &afk,
+            away: &away,
             prompt: None,
         };
         let mut drawn = Vec::new();
@@ -163,7 +172,17 @@ impl Haxxrain {
     fn schedule(&mut self, now: Instant) {
         self.next = Some(if self.cfg.reduced_motion {
             let t = now.saturating_duration_since(self.start).as_secs_f32();
-            let left = 60.0 - t % 60.0;
+            let mut left = 60.0 - t % 60.0;
+            if self.calm {
+                // The calm clock turns on the clock's minute, the time-away
+                // line a minute after the last input.
+                use chrono::Timelike;
+                let local = Local::now();
+                let into = local.second() as f32 + local.nanosecond() as f32 / 1e9;
+                left = left.min((60.0 - into % 60.0) + 0.05);
+                let away = haxxrain::now_unix().saturating_sub(self.last_input) % 60;
+                left = left.min((60 - away) as f32 + 0.05);
+            }
             now + Duration::from_secs_f32(left.max(0.05))
         } else {
             let due = self.next.unwrap_or(now);
