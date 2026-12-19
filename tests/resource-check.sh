@@ -206,7 +206,7 @@ ticks() { awk '{print $14+$15}' /proc/"$SAVER"/stat; }
 children() { pgrep -c -P "$SAVER" -x "$1" || :; }
 # The spectrum alone, as before 0.11: CAVA runs whenever the display is on.
 mkdir -p "$XDG_CONFIG_HOME/niruui"
-printf 'visual = "cava"\n' > "$XDG_CONFIG_HOME/niruui/screensaver.toml"
+printf 'scene = "clock"\nvisual = "cava"\n' > "$XDG_CONFIG_HOME/niruui/screensaver.toml"
 TMPDIR=$TEST NIRUSCREENSAVER_TRACE=1 "$BIN" > "$TEST/saver-cava.log" 2>&1 & SAVER=$!
 sleep 1.5
 [ "$(children cava)" -eq 1 ] || { echo "FAIL fixture cava not running"; exit 1; }
@@ -232,9 +232,11 @@ pgrep -f "$TEST/bin/cava" > /dev/null && { echo "FAIL cava outlived the saver"; 
 pgrep -f "$TEST/bin/playerctl" > /dev/null && { echo "FAIL playerctl outlived the saver"; exit 1; }
 rm "$XDG_CONFIG_HOME/niruui/screensaver.toml"
 
-# visual = "auto" (the default) without a sound server: quotes, never CAVA,
-# even though the fixture would play, and a static screen between changes.
+# The clock scene with visual = "auto" (the default) without a sound server:
+# quotes, never CAVA, even though the fixture would play, and a static
+# screen between changes.
 touch "$TEST/resume"
+printf 'scene = "clock"\n' > "$XDG_CONFIG_HOME/niruui/screensaver.toml"
 PULSE_SERVER=unix:$TEST/no-server "$BIN" > "$TEST/saver-auto.log" 2>&1 & SAVER=$!
 sleep 3
 kill -0 "$SAVER" || { cat "$TEST/saver-auto.log"; exit 1; }
@@ -262,7 +264,7 @@ sleep 2
 [ "$(cat "$quotes/havamal-en.txt")" = "My own quote" ] || { echo "FAIL a collection was overwritten"; exit 1; }
 [ ! -e "$quotes/stoic-sv.txt" ] || { echo "FAIL a deleted collection was recreated"; exit 1; }
 xdotool key space; wait_gone
-rm "$TEST/bin/cava" "$TEST/bin/playerctl"
+rm "$TEST/bin/cava" "$TEST/bin/playerctl" "$XDG_CONFIG_HOME/niruui/screensaver.toml"
 
 # demo: a fake nirudemo records its arguments and whether the window it was
 # given exists, then waits to be stopped. The saver keeps the input, and the

@@ -3,6 +3,20 @@
 Releases before 0.18.0 are described in their GitHub release notes and the
 git history.
 
+## 0.33.0 (2026-12-19)
+
+### Changed
+
+- **haxxrain-calm is the default scene.** A screensaver.toml without
+  `scene` (or a new installation) now shows NIRUX haxxrain calm: the binary
+  rain and the chrome NIRUX logo with the clock under it, moving every 150
+  seconds, silent, the same look as NIRULOCK's default layout from 0.50.0.
+  `clock`, the default until 0.32, is still there: `scene = "clock"`. A bad
+  `scene` value now falls back to `haxxrain-calm`. `shuffle` keeps its
+  default (`clock`, `photos`, `dark`). config.example.toml, the README and
+  the tests follow (`tests/resource-check.sh` names `clock` for its
+  spectrum and quote cases).
+
 ## 0.32.0 (2026-12-16)
 
 ### Added

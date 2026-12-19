@@ -45,7 +45,8 @@ impl Layout {
 }
 
 /// What the screensaver shows. `clock` is the classic composition with its
-/// five layouts; the others are separate scenes in `crate::scenes`.
+/// five layouts; the others are separate scenes in `crate::scenes`. The
+/// default is `haxxrain-calm` (0.33.0; `clock` before).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Scene {
     Clock,
@@ -423,7 +424,7 @@ fn suite_palette() -> Option<palette::Palette> {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            scene: Scene::Clock,
+            scene: Scene::HaxxrainCalm,
             shuffle: DEFAULT_SHUFFLE.to_vec(),
             photos_folder: DEFAULT_PHOTOS_FOLDER.to_string(),
             photos_seconds: 20,
@@ -1069,7 +1070,7 @@ mod tests {
     #[test]
     fn scenes_parse_and_shuffle_is_checked() {
         let c = Config::check_text("").unwrap();
-        assert_eq!(c.scene, Scene::Clock);
+        assert_eq!(c.scene, Scene::HaxxrainCalm);
         assert_eq!(c.shuffle, DEFAULT_SHUFFLE.to_vec());
         let c =
             Config::check_text("scene = \"DARK_SID\"\nshuffle = [\"dark\", \"dark\", \"photos\"]")

@@ -38,6 +38,7 @@
 #               then; the logo moves every 150 seconds; silent
 #   "haxxrain-calm"  haxxrain without the bands of text: the rain, the logo
 #               and the clock under it, moving every 150 seconds; silent
+#               (the default since NIRUSCREENSAVER 0.33.0)
 #   "afkclock"  NIRUX afkclock: a big segment clock in dim phosphor
 #               (scanlines, faint unlit segments, a blinking colon), the
 #               time away under it (AFK 00:42) and the NIRUX logo above;
@@ -48,7 +49,7 @@
 #               READY.) that types LIST and RUN once a minute: the time,
 #               the time away and the day's quote; [ready] below; silent
 #   "shuffle"   one of the scenes in `shuffle`, a new pick every time
-scene = "clock"
+scene = "haxxrain-calm"
 shuffle = ["clock", "photos", "dark"]
 # PNG and JPEG pictures, two folder levels deep. A -4k file wins over the
 # same -8k file (the NIRUX wallpaper sets).
